@@ -129,6 +129,7 @@ public class CanvasClient {
             long courseId = course.id;
             String courseName = course.name;
             Map<Long, JSONObject> subs = null; // 과목별 내 제출 상태 (필요할 때만 한 번 요청)
+            boolean subsTried = false;
             try {
                 JSONArray modules = getAll(BASE + "/api/v1/courses/" + courseId + "/modules?per_page=50"
                         + "&include%5B%5D=items&include%5B%5D=content_details");
@@ -145,7 +146,16 @@ public class CanvasClient {
                     for (int i = 0; i < items.length(); i++) {
                         JSONObject it = items.getJSONObject(i);
                         // 출석(성적)과 연결된 영상은 '과제' 형태라서, 내 제출 상태로 시청 여부를 확인
-                        if (subs == null && isVideoAssignment(it)) subs = fetchMySubmissions(courseId);
+                        if (!subsTried && isVideoAssignment(it)) {
+                            subsTried = true;
+                            try {
+                                subs = fetchMySubmissions(courseId);
+                            } catch (AuthException e) {
+                                throw e;
+                            } catch (IOException e) {
+                                subs = null; // 이 과목의 출석 연동 영상은 이번엔 건너뜀
+                            }
+                        }
                         DeadlineItem v = parseVideo(it, courseId, courseName, moduleUnlock, now, subs);
                         if (v != null && v.dueAt >= oldest) result.add(v);
                     }
@@ -182,11 +192,22 @@ public class CanvasClient {
     static boolean isSubmitted(JSONObject s) {
         if (s == null) return false;
         if (s.optBoolean("excused")) return true;
-        String submittedAt = s.optString("submitted_at", "");
-        if (!submittedAt.isEmpty() && !"null".equals(submittedAt)) return true;
+        if (notEmpty(s.optString("submitted_at", ""))) return true;
         String state = s.optString("workflow_state", "");
-        return "submitted".equals(state) || "pending_review".equals(state)
-                || ("graded".equals(state) && s.optDouble("score", 0) > 0);
+        if ("submitted".equals(state) || "pending_review".equals(state)) return true;
+        if ("graded".equals(state)) {
+            // 출석(시청) 점수는 '완료/미완료'(pass/fail)로 매겨져 점수가 0이거나 비어 있을 수 있음
+            if (s.optDouble("score", 0) > 0) return true;
+            String grade = s.optString("grade", "").trim().toLowerCase();
+            if (!notEmpty(grade)) grade = s.optString("entered_grade", "").trim().toLowerCase();
+            return notEmpty(grade) && !grade.equals("incomplete") && !grade.equals("fail")
+                    && !grade.equals("0") && !grade.equals("0.0") && !grade.equals("결석");
+        }
+        return false;
+    }
+
+    private static boolean notEmpty(String v) {
+        return v != null && !v.isEmpty() && !"null".equals(v);
     }
 
     private static DeadlineItem parseVideo(JSONObject it, long courseId, String courseName,
@@ -210,8 +231,8 @@ public class CanvasClient {
             case "Page":
                 video = VIDEO_HINT.matcher(title).find();
                 break;
-            case "Assignment": // 출석과 연결된 영상 (제목으로 판단)
-                video = isVideoAssignment(it);
+            case "Assignment": // 출석과 연결된 영상 (제목으로 판단, 제출 기록을 못 받으면 건너뜀)
+                video = isVideoAssignment(it) && subs != null;
                 break;
             default: // Quiz/Discussion 은 플래너에서 과제로 가져옴
                 video = false;

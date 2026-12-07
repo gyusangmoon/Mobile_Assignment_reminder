@@ -62,7 +62,6 @@ public class SyncWorker extends Worker {
             for (DeadlineItem item : items) {
                 Task t = db.findByExternalId(item.id);
                 if (t == null) {
-                    if (item.completed && DeadlineItem.TYPE_VIDEO.equals(item.type)) continue; // 이미 본 영상
                     t = new Task();
                     t.externalId = item.id;
                     t.kind = DeadlineItem.TYPE_VIDEO.equals(item.type) ? Task.KIND_VIDEO : Task.KIND_TASK;
@@ -77,7 +76,7 @@ public class SyncWorker extends Worker {
                     insertedNow.add(item.id);
                     added++;
                     // 알림을 끈 과목·분류(예: 비교과목)는 새 영상 알림에서 제외
-                    if (t.isVideo() && Courses.alarmsOn(ctx, t.subject)) newVideos.add(t);
+                    if (t.isVideo() && !t.completed && Courses.alarmsOn(ctx, t.subject)) newVideos.add(t);
                 } else {
                     t.title = item.title;
                     // 출석 연동 영상은 플래너(과제)와 모듈(영상) 양쪽에서 오므로 영상 쪽 정보로 맞춤
