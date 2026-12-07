@@ -17,7 +17,7 @@ import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-/** 과제 상세: 정보 확인, 수정·삭제, 완료 처리, '집중 시작'으로 타이머 바로 실행. */
+/** 과제 상세: 정보 확인, 수정·삭제, 완료(시청 완료) 처리. */
 public class TaskDetailActivity extends AppCompatActivity {
     public static final String EXTRA_TASK_ID = "task_id";
 
@@ -35,14 +35,6 @@ public class TaskDetailActivity extends AppCompatActivity {
 
         taskId = getIntent().getLongExtra(EXTRA_TASK_ID, -1);
 
-        findViewById(R.id.start_focus).setOnClickListener(v -> {
-            startActivity(new Intent(this, MainActivity.class)
-                    .putExtra(MainActivity.EXTRA_TAB, MainActivity.TAB_TIMER)
-                    .putExtra(MainActivity.EXTRA_TASK_ID, taskId)
-                    .putExtra(MainActivity.EXTRA_AUTO_START, true)
-                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
-            finish();
-        });
         findViewById(R.id.toggle_done).setOnClickListener(v -> {
             boolean done = !task.completed;
             AppDb.get(this).setCompleted(taskId, done);
@@ -85,7 +77,6 @@ public class TaskDetailActivity extends AppCompatActivity {
         addRow(info, "중요도", task.importanceLabel());
         addRow(info, "예상 소요시간", task.estimatedMinutes > 0
                 ? Format.duration(task.estimatedMinutes * Format.MINUTE) : "-");
-        addRow(info, "누적 집중 시간", Format.duration(AppDb.get(this).focusMsForTask(task.id)));
         String doneLabel = task.isVideo() ? "시청 완료" : "완료";
         addRow(info, "상태", task.completed
                 ? doneLabel + " (" + Format.dateTime(task.completedAt) + ")"
@@ -101,7 +92,6 @@ public class TaskDetailActivity extends AppCompatActivity {
         } else {
             toggle.setText(task.completed ? R.string.detail_mark_undone : R.string.detail_mark_done);
         }
-        findViewById(R.id.start_focus).setEnabled(!task.completed);
     }
 
     private void addRow(LinearLayout parent, String label, String value) {

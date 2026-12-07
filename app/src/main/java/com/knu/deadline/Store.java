@@ -19,8 +19,6 @@ public final class Store {
     private static final String KEY_TOKEN = "canvas_token";
     private static final String KEY_SYNCED = "last_sync";
     private static final String KEY_ERROR = "last_error";
-    private static final String KEY_FOCUS_MIN = "focus_minutes";
-    private static final String KEY_BREAK_MIN = "break_minutes";
     private static final String KEY_SUBJECTS = "subjects";
     private static final String KEY_VIDEO_BASELINE = "video_baseline_done";
 
@@ -80,24 +78,6 @@ public final class Store {
 
     public static void setVideoBaselineDone(Context ctx) {
         plain(ctx).edit().putBoolean(KEY_VIDEO_BASELINE, true).apply();
-    }
-
-    // ── 타이머 설정 ──
-
-    public static int focusMinutes(Context ctx) {
-        return plain(ctx).getInt(KEY_FOCUS_MIN, 25);
-    }
-
-    public static void setFocusMinutes(Context ctx, int minutes) {
-        plain(ctx).edit().putInt(KEY_FOCUS_MIN, minutes).apply();
-    }
-
-    public static int breakMinutes(Context ctx) {
-        return plain(ctx).getInt(KEY_BREAK_MIN, 5);
-    }
-
-    public static void setBreakMinutes(Context ctx, int minutes) {
-        plain(ctx).edit().putInt(KEY_BREAK_MIN, minutes).apply();
     }
 
     // ── 과목 목록 ──

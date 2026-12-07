@@ -9,7 +9,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 과제와 집중 기록을 기기 내부 SQLite에 저장한다. */
+/** 과제를 기기 내부 SQLite에 저장한다. */
 public class AppDb extends SQLiteOpenHelper {
     private static final String NAME = "assignments.db";
     private static final int VERSION = 2;
@@ -41,13 +41,6 @@ public class AppDb extends SQLiteOpenHelper {
                 + "completed INTEGER NOT NULL DEFAULT 0,"
                 + "completed_at INTEGER NOT NULL DEFAULT 0,"
                 + "created_at INTEGER NOT NULL)");
-        db.execSQL("CREATE TABLE focus_sessions ("
-                + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
-                + "start_at INTEGER NOT NULL,"
-                + "duration_ms INTEGER NOT NULL,"
-                + "task_id INTEGER,"
-                + "completed INTEGER NOT NULL DEFAULT 1)");
-        db.execSQL("CREATE INDEX idx_sessions_start ON focus_sessions(start_at)");
     }
 
     @Override
@@ -138,17 +131,7 @@ public class AppDb extends SQLiteOpenHelper {
     }
 
     public void deleteTask(long id) {
-        SQLiteDatabase db = getWritableDatabase();
-        db.beginTransaction();
-        try {
-            ContentValues v = new ContentValues();
-            v.putNull("task_id");
-            db.update("focus_sessions", v, "task_id = ?", new String[]{String.valueOf(id)});
-            db.delete("tasks", "id = ?", new String[]{String.valueOf(id)});
-            db.setTransactionSuccessful();
-        } finally {
-            db.endTransaction();
-        }
+        getWritableDatabase().delete("tasks", "id = ?", new String[]{String.valueOf(id)});
     }
 
     /** 과제에 쓰인 과목 이름들 (가나다순, 중복 없음). */
@@ -159,64 +142,5 @@ public class AppDb extends SQLiteOpenHelper {
             while (c.moveToNext()) list.add(c.getString(0));
         }
         return list;
-    }
-
-    // ───────────── 집중 기록 ─────────────
-
-    public static class Session {
-        public long startAt;
-        public long durationMs;
-        public long taskId;      // 없으면 -1
-        public boolean completed; // 25분을 끝까지 채웠는지
-    }
-
-    public void addSession(long startAt, long durationMs, long taskId, boolean completed) {
-        ContentValues v = new ContentValues();
-        v.put("start_at", startAt);
-        v.put("duration_ms", durationMs);
-        if (taskId >= 0) v.put("task_id", taskId); else v.putNull("task_id");
-        v.put("completed", completed ? 1 : 0);
-        getWritableDatabase().insert("focus_sessions", null, v);
-    }
-
-    /** [from, to) 구간에 시작한 집중 기록 (시간순). */
-    public List<Session> getSessions(long from, long to) {
-        List<Session> list = new ArrayList<>();
-        try (Cursor c = getReadableDatabase().rawQuery(
-                "SELECT start_at, duration_ms, task_id, completed FROM focus_sessions "
-                        + "WHERE start_at >= ? AND start_at < ? ORDER BY start_at",
-                new String[]{String.valueOf(from), String.valueOf(to)})) {
-            while (c.moveToNext()) {
-                Session s = new Session();
-                s.startAt = c.getLong(0);
-                s.durationMs = c.getLong(1);
-                s.taskId = c.isNull(2) ? -1 : c.getLong(2);
-                s.completed = c.getInt(3) != 0;
-                list.add(s);
-            }
-        }
-        return list;
-    }
-
-    public long focusMs(long from, long to) {
-        return longQuery("SELECT COALESCE(SUM(duration_ms), 0) FROM focus_sessions "
-                + "WHERE start_at >= ? AND start_at < ?", String.valueOf(from), String.valueOf(to));
-    }
-
-    public int completedSessionCount(long from, long to) {
-        return (int) longQuery("SELECT COUNT(*) FROM focus_sessions "
-                + "WHERE completed = 1 AND start_at >= ? AND start_at < ?",
-                String.valueOf(from), String.valueOf(to));
-    }
-
-    public long focusMsForTask(long taskId) {
-        return longQuery("SELECT COALESCE(SUM(duration_ms), 0) FROM focus_sessions WHERE task_id = ?",
-                String.valueOf(taskId));
-    }
-
-    private long longQuery(String sql, String... args) {
-        try (Cursor c = getReadableDatabase().rawQuery(sql, args)) {
-            return c.moveToFirst() ? c.getLong(0) : 0;
-        }
     }
 }

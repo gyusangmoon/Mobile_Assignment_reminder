@@ -3,8 +3,6 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- 집중 타이머가 정확한 시각에 끝나도록 (허용되지 않은 기기에서는 근사 알람으로 동작) -->
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <application
         android:allowBackup="false"
@@ -40,8 +38,5 @@
             android:name=".TokenActivity"
             android:exported="false" />
 
-        <receiver
-            android:name=".TimerReceiver"
-            android:exported="false" />
     </application>
 </manifest>

@@ -16,15 +16,13 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.google.android.material.button.MaterialButton;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** ① 홈 화면: 오늘의 일정, 오늘 집중 시간, 타이머 바로 실행, 마감 임박 과제. */
+/** ① 홈 화면: 오늘의 일정, 안 본 영상강의 수, 마감 임박 과제. */
 public class HomeFragment extends TabFragment {
     private static final int TODAY_MAX = 3;
 
@@ -32,18 +30,7 @@ public class HomeFragment extends TabFragment {
     private final ExecutorService io = Executors.newSingleThreadExecutor();
 
     private LinearLayout todayList, urgentList;
-    private TextView todayEmpty, urgentEmpty, todayFocus, timerStatus;
-    private BarChartView miniChart;
-    private MaterialButton startTimer;
-
-    /** 타이머가 돌고 있으면 1초마다 '진행 중' 문구 갱신 */
-    private final Runnable tick = new Runnable() {
-        @Override
-        public void run() {
-            if (getView() == null || isHidden()) return;
-            if (bindTimerStatus()) ui.postDelayed(this, 1000);
-        }
-    };
+    private TextView todayEmpty, urgentEmpty, unwatchedCount, unwatchedSub;
 
     @Nullable
     @Override
@@ -54,13 +41,11 @@ public class HomeFragment extends TabFragment {
         urgentList = v.findViewById(R.id.urgent_list);
         todayEmpty = v.findViewById(R.id.today_empty);
         urgentEmpty = v.findViewById(R.id.urgent_empty);
-        todayFocus = v.findViewById(R.id.today_focus);
-        timerStatus = v.findViewById(R.id.timer_status);
-        miniChart = v.findViewById(R.id.mini_chart);
-        startTimer = v.findViewById(R.id.start_timer);
+        unwatchedCount = v.findViewById(R.id.unwatched_count);
+        unwatchedSub = v.findViewById(R.id.unwatched_sub);
 
         v.findViewById(R.id.more).setOnClickListener(x -> main().selectTab(MainActivity.TAB_TASKS));
-        startTimer.setOnClickListener(x -> main().openTimer(-1, true));
+        v.findViewById(R.id.unwatched_card).setOnClickListener(x -> main().selectTab(MainActivity.TAB_LECTURES));
         v.findViewById(R.id.settings).setOnClickListener(this::showSettingsMenu);
         return v;
     }
@@ -86,47 +71,16 @@ public class HomeFragment extends TabFragment {
         fillList(urgentList, urgent);
         urgentEmpty.setVisibility(urgent.isEmpty() ? View.VISIBLE : View.GONE);
 
-        // ⏱ 오늘의 집중 시간 + 최근 5일 미니 그래프
-        AppDb db = AppDb.get(requireContext());
-        long today = Format.startOfDay(now);
-        todayFocus.setText(Format.duration(db.focusMs(today, Format.addDays(today, 1))));
-        float[] last5 = new float[5];
-        for (int i = 0; i < 5; i++) {
-            long day = Format.addDays(today, i - 4);
-            last5[i] = db.focusMs(day, Format.addDays(day, 1)) / (float) Format.MINUTE;
+        // 🎬 안 본 영상강의 (숨긴 과목 제외, 마감 지난 것 포함)
+        int unwatched = 0, soon = 0;
+        for (Task t : AppDb.get(requireContext()).getTasks()) {
+            if (!t.isVideo() || t.completed || !Courses.isVisible(requireContext(), t)) continue;
+            unwatched++;
+            if (t.dueAt > now && t.dDay() <= 2) soon++;
         }
-        miniChart.setData(last5, null, 4);
-
-        ui.removeCallbacks(tick);
-        if (bindTimerStatus()) ui.postDelayed(tick, 1000);
-    }
-
-    /** 진행 중 타이머 표시. 계속 갱신이 필요하면 true. */
-    private boolean bindTimerStatus() {
-        TimerState s = TimerState.load(requireContext());
-        String mode = s.isFocus() ? "집중" : "휴식";
-        if (s.running) {
-            timerStatus.setText("● " + mode + " 진행 중 · " + Format.clock(s.remaining()) + " 남음");
-            timerStatus.setVisibility(View.VISIBLE);
-            startTimer.setText("타이머 보기");
-            if (s.remaining() <= 0) { // 끝났으면 정리
-                TimerState.checkFinished(requireContext());
-                refresh();
-                return false;
-            }
-            return true;
-        }
-        if (!s.isFresh()) {
-            timerStatus.setText("⏸ " + mode + " 일시정지 · " + Format.clock(s.remaining()) + " 남음");
-            timerStatus.setVisibility(View.VISIBLE);
-        } else if (!s.isFocus()) {
-            timerStatus.setText("☕ 휴식 시간이에요 (" + Store.breakMinutes(requireContext()) + "분)");
-            timerStatus.setVisibility(View.VISIBLE);
-        } else {
-            timerStatus.setVisibility(View.GONE);
-        }
-        startTimer.setText(R.string.home_start_timer);
-        return false;
+        unwatchedCount.setText(unwatched + "개");
+        unwatchedSub.setText(unwatched == 0 ? "모든 강의를 시청했어요 🎉"
+                : soon > 0 ? "그중 " + soon + "개는 2일 안에 마감돼요" : "강의 탭에서 확인하기 ›");
     }
 
     private void fillList(LinearLayout parent, List<Task> tasks) {
@@ -153,8 +107,6 @@ public class HomeFragment extends TabFragment {
             int id = item.getItemId();
             if (id == R.id.action_courses) {
                 startActivity(new Intent(requireContext(), CourseSettingsActivity.class));
-            } else if (id == R.id.action_focus_length) {
-                TimerDialogs.chooseFocus(requireContext(), this::refresh);
             } else if (id == R.id.action_token) {
                 startActivity(new Intent(requireContext(), TokenActivity.class));
             } else if (id == R.id.action_refresh) {
@@ -185,12 +137,6 @@ public class HomeFragment extends TabFragment {
                 if (getView() != null && !isHidden()) refresh();
             });
         });
-    }
-
-    @Override
-    public void onPause() {
-        super.onPause();
-        ui.removeCallbacks(tick);
     }
 
     @Override

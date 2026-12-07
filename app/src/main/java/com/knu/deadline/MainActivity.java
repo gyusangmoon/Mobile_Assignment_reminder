@@ -17,21 +17,16 @@ import androidx.fragment.app.FragmentTransaction;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
-/** 하단 탭(홈 · 과제 · 강의 · 타이머 · 통계)으로 화면을 오가는 메인 화면. */
+/** 하단 탭(홈 · 과제 · 강의)으로 화면을 오가는 메인 화면. */
 public class MainActivity extends AppCompatActivity {
     public static final String EXTRA_TAB = "tab";
-    public static final String EXTRA_TASK_ID = "task_id";
-    public static final String EXTRA_AUTO_START = "auto_start";
 
     public static final int TAB_HOME = 0;
     public static final int TAB_TASKS = 1;
     public static final int TAB_LECTURES = 2;
-    public static final int TAB_TIMER = 3;
-    public static final int TAB_STATS = 4;
 
-    private static final String[] TAGS = {"home", "tasks", "lectures", "timer", "stats"};
-    private static final int[] NAV_IDS = {R.id.nav_home, R.id.nav_tasks, R.id.nav_lectures,
-            R.id.nav_timer, R.id.nav_stats};
+    private static final String[] TAGS = {"home", "tasks", "lectures"};
+    private static final int[] NAV_IDS = {R.id.nav_home, R.id.nav_tasks, R.id.nav_lectures};
     private static final String STATE_TAB = "current_tab";
 
     private BottomNavigationView nav;
@@ -39,7 +34,7 @@ public class MainActivity extends AppCompatActivity {
 
     private final ActivityResultLauncher<String> notifPermission =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
-                if (!granted) Toast.makeText(this, "알림 권한이 없으면 마감·타이머 알림을 받을 수 없습니다",
+                if (!granted) Toast.makeText(this, "알림 권한이 없으면 마감·새 영상강의 알림을 받을 수 없습니다",
                         Toast.LENGTH_LONG).show();
             });
 
@@ -79,7 +74,6 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        TimerState.checkFinished(this);          // 알람을 놓쳤어도 끝난 타이머를 정리
         ReminderScheduler.updatePeriodicSync(this);
         ReminderScheduler.syncNowIfStale(this);
     }
@@ -90,35 +84,13 @@ public class MainActivity extends AppCompatActivity {
         outState.putInt(STATE_TAB, current);
     }
 
-    /** 알림이나 과제 상세의 '집중 시작'으로 들어왔을 때 해당 탭을 연다. */
+    /** 알림을 눌러 들어왔을 때 해당 탭을 연다. */
     private void handleIntent(Intent intent) {
         if (intent == null || !intent.hasExtra(EXTRA_TAB)) return;
         int tab = intent.getIntExtra(EXTRA_TAB, TAB_HOME);
         if (tab < 0 || tab >= TAGS.length) tab = TAB_HOME;
-        if (tab == TAB_TIMER) {
-            openTimer(intent.getLongExtra(EXTRA_TASK_ID, -1),
-                    intent.getBooleanExtra(EXTRA_AUTO_START, false));
-        } else {
-            selectTab(tab);
-        }
+        selectTab(tab);
         intent.removeExtra(EXTRA_TAB); // 화면 회전 등으로 다시 처리되지 않게
-    }
-
-    /**
-     * 타이머 탭으로 이동한다.
-     * @param taskId    집중할 과제 (-1 이면 그대로)
-     * @param autoStart true 면 바로 집중 타이머 시작 (휴식 중이었다면 집중 모드로 바꿔서 시작)
-     */
-    public void openTimer(long taskId, boolean autoStart) {
-        if (taskId >= 0) TimerState.setTask(this, taskId);
-        if (autoStart) {
-            TimerState s = TimerState.load(this);
-            if (!s.running) {
-                if (!s.isFocus()) TimerState.reset(this);
-                TimerState.start(this);
-            }
-        }
-        selectTab(TAB_TIMER);
     }
 
     public void selectTab(int tab) {
@@ -157,8 +129,6 @@ public class MainActivity extends AppCompatActivity {
         switch (tab) {
             case TAB_TASKS: return TaskListFragment.newInstance(Task.KIND_TASK);
             case TAB_LECTURES: return TaskListFragment.newInstance(Task.KIND_VIDEO);
-            case TAB_TIMER: return new TimerFragment();
-            case TAB_STATS: return new StatsFragment();
             default: return new HomeFragment();
         }
     }

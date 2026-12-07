@@ -15,9 +15,7 @@ import androidx.core.content.ContextCompat;
 
 public final class Notifications {
     public static final String CHANNEL_DEADLINE = "deadlines";
-    public static final String CHANNEL_TIMER = "timer";
     public static final String CHANNEL_LMS = "lms_new";
-    private static final int TIMER_NOTIFICATION_ID = 1;
 
     private Notifications() {}
 
@@ -27,11 +25,6 @@ public final class Notifications {
                 ctx.getString(R.string.channel_deadline), NotificationManager.IMPORTANCE_HIGH);
         deadline.setDescription("과제 마감이 다가오면 알려 줍니다");
         nm.createNotificationChannel(deadline);
-
-        NotificationChannel timer = new NotificationChannel(CHANNEL_TIMER,
-                ctx.getString(R.string.channel_timer), NotificationManager.IMPORTANCE_HIGH);
-        timer.setDescription("집중·휴식 타이머가 끝나면 알려 줍니다");
-        nm.createNotificationChannel(timer);
 
         NotificationChannel lms = new NotificationChannel(CHANNEL_LMS,
                 ctx.getString(R.string.channel_lms), NotificationManager.IMPORTANCE_HIGH);
@@ -102,32 +95,5 @@ public final class Notifications {
                 .setContentIntent(pi)
                 .setAutoCancel(true);
         NotificationManagerCompat.from(ctx).notify(1000 + (int) task.id, b.build());
-    }
-
-    /** 집중/휴식 타이머 종료 알림. 누르면 타이머 화면이 열린다. */
-    public static void showTimerDone(Context ctx, boolean focusDone, int breakMinutes) {
-        if (!allowed(ctx)) return;
-        createChannels(ctx);
-
-        Intent open = new Intent(ctx, MainActivity.class)
-                .putExtra(MainActivity.EXTRA_TAB, MainActivity.TAB_TIMER)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent pi = PendingIntent.getActivity(ctx, 2, open,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-        String title = focusDone ? "집중 완료! 🎉" : "휴식 끝!";
-        String text = focusDone ? "수고했어요. " + breakMinutes + "분 동안 쉬어 볼까요?"
-                : "다시 집중을 시작해 볼까요?";
-
-        NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL_TIMER)
-                .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(title)
-                .setContentText(text)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setCategory(NotificationCompat.CATEGORY_ALARM)
-                .setDefaults(NotificationCompat.DEFAULT_ALL)
-                .setContentIntent(pi)
-                .setAutoCancel(true);
-        NotificationManagerCompat.from(ctx).notify(TIMER_NOTIFICATION_ID, b.build());
     }
 }

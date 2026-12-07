@@ -97,73 +97,34 @@
                 android:visibility="gone" />
         </LinearLayout>
 
-        <!-- ⏱ 오늘의 집중 시간 -->
+        <!-- 🎬 안 본 영상강의 (누르면 강의 탭) -->
         <LinearLayout
+            android:id="@+id/unwatched_card"
             style="@style/Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp">
+            android:layout_marginTop="14dp"
+            android:foreground="?attr/selectableItemBackground">
 
             <TextView
                 style="@style/SectionTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/home_focus" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="bottom"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/today_focus"
-                        style="@style/BigNumber"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="0분" />
-
-                    <TextView
-                        style="@style/SubText"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/home_focus_sub" />
-                </LinearLayout>
-
-                <!-- 최근 5일 집중 시간 미니 그래프 -->
-                <com.knu.deadline.BarChartView
-                    android:id="@+id/mini_chart"
-                    android:layout_width="96dp"
-                    android:layout_height="52dp" />
-            </LinearLayout>
+                android:text="@string/home_unwatched" />
 
             <TextView
-                android:id="@+id/timer_status"
+                android:id="@+id/unwatched_count"
+                style="@style/BigNumber"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:textColor="@color/knu_blue"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:layout_marginTop="6dp"
+                android:text="0개" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/start_timer"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:layout_marginTop="12dp"
-                android:text="@string/home_start_timer"
-                android:textSize="15sp"
-                app:cornerRadius="26dp"
-                app:icon="@drawable/ic_play"
-                app:iconGravity="textStart" />
+            <TextView
+                android:id="@+id/unwatched_sub"
+                style="@style/SubText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
         </LinearLayout>
 
         <!-- ⏰ 마감 임박 과제 -->
