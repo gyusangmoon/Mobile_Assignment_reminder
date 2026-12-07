@@ -58,6 +58,7 @@ public class SyncWorker extends Worker {
             AppDb db = AppDb.get(ctx);
             int added = 0;
             List<Task> newVideos = new ArrayList<>();
+            java.util.Set<String> insertedNow = new java.util.HashSet<>();
             for (DeadlineItem item : items) {
                 Task t = db.findByExternalId(item.id);
                 if (t == null) {
@@ -73,11 +74,18 @@ public class SyncWorker extends Worker {
                     t.completed = item.completed;
                     if (t.completed) t.completedAt = System.currentTimeMillis();
                     db.insertTask(t);
+                    insertedNow.add(item.id);
                     added++;
                     // 알림을 끈 과목·분류(예: 비교과목)는 새 영상 알림에서 제외
                     if (t.isVideo() && Courses.alarmsOn(ctx, t.subject)) newVideos.add(t);
                 } else {
                     t.title = item.title;
+                    // 출석 연동 영상은 플래너(과제)와 모듈(영상) 양쪽에서 오므로 영상 쪽 정보로 맞춤
+                    boolean becameVideo = DeadlineItem.TYPE_VIDEO.equals(item.type) && !t.isVideo();
+                    if (becameVideo) {
+                        t.kind = Task.KIND_VIDEO;
+                        if (t.description.endsWith("(LMS에서 가져옴)")) t.description = describe(item);
+                    }
                     // 임시 마감일은 처음 한 번만 넣고, 이후에는 사용자가 고친 값을 유지
                     if (!item.estimatedDue) t.dueAt = item.dueAt;
                     t.url = item.url;
@@ -86,6 +94,10 @@ public class SyncWorker extends Worker {
                         t.completedAt = System.currentTimeMillis();
                     }
                     db.updateTask(t);
+                    if (becameVideo && insertedNow.contains(item.id) && !t.completed
+                            && Courses.alarmsOn(ctx, t.subject)) {
+                        newVideos.add(t);
+                    }
                 }
             }
 

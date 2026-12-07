@@ -14,7 +14,9 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -126,6 +128,7 @@ public class CanvasClient {
         for (Course course : courses) {
             long courseId = course.id;
             String courseName = course.name;
+            Map<Long, JSONObject> subs = null; // 과목별 내 제출 상태 (필요할 때만 한 번 요청)
             try {
                 JSONArray modules = getAll(BASE + "/api/v1/courses/" + courseId + "/modules?per_page=50"
                         + "&include%5B%5D=items&include%5B%5D=content_details");
@@ -140,8 +143,10 @@ public class CanvasClient {
                     if (items == null) continue;
                     Long moduleUnlock = parseDate(module.optString("unlock_at", null));
                     for (int i = 0; i < items.length(); i++) {
-                        DeadlineItem v = parseVideo(items.getJSONObject(i), courseId, courseName,
-                                moduleUnlock, now);
+                        JSONObject it = items.getJSONObject(i);
+                        // 출석(성적)과 연결된 영상은 '과제' 형태라서, 내 제출 상태로 시청 여부를 확인
+                        if (subs == null && isVideoAssignment(it)) subs = fetchMySubmissions(courseId);
+                        DeadlineItem v = parseVideo(it, courseId, courseName, moduleUnlock, now, subs);
                         if (v != null && v.dueAt >= oldest) result.add(v);
                     }
                 }
@@ -154,8 +159,38 @@ public class CanvasClient {
         return result;
     }
 
+    /** 모듈 안의 '과제' 항목 중 제목이 영상처럼 보이는 것 (LearningX 출석 연동 영상 등). */
+    private static boolean isVideoAssignment(JSONObject it) {
+        return "Assignment".equals(it.optString("type"))
+                && VIDEO_HINT.matcher(it.optString("title", "")).find()
+                && !NOT_VIDEO.matcher(it.optString("title", "")).find();
+    }
+
+    /** 이 과목에서 내 제출 기록: 과제 id → 제출 정보. */
+    private Map<Long, JSONObject> fetchMySubmissions(long courseId) throws IOException {
+        Map<Long, JSONObject> map = new HashMap<>();
+        JSONArray arr = getAll(BASE + "/api/v1/courses/" + courseId
+                + "/students/submissions?student_ids%5B%5D=self&per_page=100");
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject s = arr.optJSONObject(i);
+            if (s != null) map.put(s.optLong("assignment_id"), s);
+        }
+        return map;
+    }
+
+    /** 제출(또는 시청 후 출석 점수 반영)이 확인되면 true. */
+    static boolean isSubmitted(JSONObject s) {
+        if (s == null) return false;
+        if (s.optBoolean("excused")) return true;
+        String submittedAt = s.optString("submitted_at", "");
+        if (!submittedAt.isEmpty() && !"null".equals(submittedAt)) return true;
+        String state = s.optString("workflow_state", "");
+        return "submitted".equals(state) || "pending_review".equals(state)
+                || ("graded".equals(state) && s.optDouble("score", 0) > 0);
+    }
+
     private static DeadlineItem parseVideo(JSONObject it, long courseId, String courseName,
-                                           Long moduleUnlock, long now) {
+                                           Long moduleUnlock, long now, Map<Long, JSONObject> subs) {
         if (it.has("published") && !it.optBoolean("published", true)) return null;
         String type = it.optString("type");
         String title = it.optString("title", "");
@@ -175,7 +210,10 @@ public class CanvasClient {
             case "Page":
                 video = VIDEO_HINT.matcher(title).find();
                 break;
-            default: // Assignment/Quiz/Discussion 은 플래너에서 이미 가져옴
+            case "Assignment": // 출석과 연결된 영상 (제목으로 판단)
+                video = isVideoAssignment(it);
+                break;
+            default: // Quiz/Discussion 은 플래너에서 과제로 가져옴
                 video = false;
         }
         if (!video) return null;
@@ -196,12 +234,19 @@ public class CanvasClient {
             due = Format.startOfDay(due) + Format.DAY - 60_000L;
         }
 
-        JSONObject req = it.optJSONObject("completion_requirement"); // 예: must_view
+        // 시청 여부: ① 모듈 완료 조건(must_view 등)을 채웠는지 ② 출석 연동 영상이면 제출/출석 점수가 있는지
+        JSONObject req = it.optJSONObject("completion_requirement");
         boolean done = req != null && req.optBoolean("completed");
 
         String url = it.optString("html_url", "");
         if (url.startsWith("/")) url = BASE + url;
         String id = DeadlineItem.TYPE_VIDEO + "_" + courseId + "_" + it.optLong("id");
+        if ("Assignment".equals(type)) {
+            long assignmentId = it.optLong("content_id");
+            if (subs != null && isSubmitted(subs.get(assignmentId))) done = true;
+            // 플래너에도 같은 과제가 'assignment_<id>'로 나오므로 같은 id를 써서 한 항목으로 합침
+            id = "assignment_" + assignmentId;
+        }
         return new DeadlineItem(id, DeadlineItem.TYPE_VIDEO, title, courseName, due, url, done, estimated);
     }
 
