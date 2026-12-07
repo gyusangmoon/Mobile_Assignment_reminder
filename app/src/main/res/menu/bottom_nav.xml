@@ -1,0 +1,7 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/nav_home" android:icon="@drawable/ic_home" android:title="@string/tab_home" />
+    <item android:id="@+id/nav_tasks" android:icon="@drawable/ic_list" android:title="@string/tab_tasks" />
+    <item android:id="@+id/nav_lectures" android:icon="@drawable/ic_video" android:title="@string/tab_lectures" />
+    <item android:id="@+id/nav_timer" android:icon="@drawable/ic_timer" android:title="@string/tab_timer" />
+    <item android:id="@+id/nav_stats" android:icon="@drawable/ic_chart" android:title="@string/tab_stats" />
+</menu>

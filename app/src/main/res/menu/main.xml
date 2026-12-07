@@ -1,0 +1,7 @@
+<!-- 홈 화면 오른쪽 위 톱니바퀴 메뉴 -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/action_courses" android:title="@string/menu_courses" />
+    <item android:id="@+id/action_focus_length" android:title="@string/menu_focus_length" />
+    <item android:id="@+id/action_token" android:title="@string/menu_token" />
+    <item android:id="@+id/action_refresh" android:title="@string/menu_refresh" />
+</menu>

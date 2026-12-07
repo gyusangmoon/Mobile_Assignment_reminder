@@ -1,0 +1,305 @@
+package com.knu.deadline;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/** 공주대 Canvas LMS(knulms.kongju.ac.kr) REST API 클라이언트. */
+public class CanvasClient {
+    public static final String BASE = "https://knulms.kongju.ac.kr";
+    private static final Pattern NEXT_LINK = Pattern.compile("<([^>]+)>;\\s*rel=\"next\"");
+
+    /** 토큰이 거부되었을 때(만료/폐기). */
+    public static class AuthException extends IOException {
+        public AuthException() { super("토큰이 유효하지 않습니다"); }
+    }
+
+    private final String token;
+
+    public CanvasClient(String token) {
+        this.token = token.trim();
+    }
+
+    /** 토큰 확인용: 로그인한 사용자 이름을 반환. */
+    public String fetchUserName() throws IOException {
+        try {
+            JSONObject me = new JSONObject(get(BASE + "/api/v1/users/self").body);
+            return me.optString("name", "알 수 없음");
+        } catch (org.json.JSONException e) {
+            throw new IOException("응답을 해석할 수 없습니다", e);
+        }
+    }
+
+    /** 어제부터 60일 뒤까지의 플래너 항목(과제·퀴즈·토론·일정)을 가져온다. */
+    public List<DeadlineItem> fetchDeadlines() throws IOException {
+        Instant now = Instant.now();
+        String start = now.minus(1, ChronoUnit.DAYS).toString();
+        String end = now.plus(60, ChronoUnit.DAYS).toString();
+        String url = BASE + "/api/v1/planner/items?per_page=100"
+                + "&start_date=" + URLEncoder.encode(start, "UTF-8")
+                + "&end_date=" + URLEncoder.encode(end, "UTF-8");
+
+        List<DeadlineItem> result = new ArrayList<>();
+        int pages = 0;
+        while (url != null && pages++ < 20) {
+            Response r = get(url);
+            try {
+                JSONArray arr = new JSONArray(r.body);
+                for (int i = 0; i < arr.length(); i++) {
+                    DeadlineItem item = parse(arr.getJSONObject(i));
+                    if (item != null) result.add(item);
+                }
+            } catch (org.json.JSONException e) {
+                throw new IOException("응답을 해석할 수 없습니다", e);
+            }
+            url = r.nextLink;
+        }
+        return result;
+    }
+
+    // ───────────── 영상강의 ─────────────
+    // 영상강의(LearningX 강의콘텐츠 등)는 플래너(/planner/items)에 나오지 않고
+    // 각 과목의 '모듈' 안에 외부 도구(ExternalTool)·링크·파일 항목으로만 올라온다.
+    // 그래서 수강 중인 과목의 모듈을 직접 훑어서 영상 항목을 찾는다.
+
+    /** 영상으로 보이는 제목/주소 */
+    private static final Pattern VIDEO_HINT = Pattern.compile(
+            "영상|동영상|녹화|차시|강의\\s*콘텐츠|video|vod|lecture|movie|youtu|kollus|commons|mp4",
+            Pattern.CASE_INSENSITIVE);
+    /** 외부 도구지만 영상이 아닌 것 */
+    private static final Pattern NOT_VIDEO = Pattern.compile(
+            "과제|퀴즈|시험|토론|출석부|설문|자료실|게시판|공지|zoom|화상", Pattern.CASE_INSENSITIVE);
+    private static final Pattern VIDEO_FILE = Pattern.compile("\\.(mp4|m4v|mov|avi|wmv|mkv|webm)$",
+            Pattern.CASE_INSENSITIVE);
+    /** LMS에 시청 기한이 없을 때 임시로 잡는 기간 */
+    private static final long DEFAULT_WATCH_DAYS = 7;
+
+    /** 수강 중인 과목 하나. */
+    public static class Course {
+        public final long id;
+        public final String name;
+
+        Course(long id, String name) {
+            this.id = id;
+            this.name = name;
+        }
+    }
+
+    /** 수강 중(학생)인 과목 목록. */
+    public List<Course> fetchCourses() throws IOException {
+        List<Course> list = new ArrayList<>();
+        JSONArray courses = getAll(BASE + "/api/v1/courses?per_page=100"
+                + "&enrollment_state=active&enrollment_type=student");
+        for (int c = 0; c < courses.length(); c++) {
+            JSONObject course = courses.optJSONObject(c);
+            if (course == null || course.optBoolean("access_restricted_by_date")) continue;
+            String name = course.optString("name", "");
+            if (!name.isEmpty()) list.add(new Course(course.optLong("id"), name));
+        }
+        return list;
+    }
+
+    /**
+     * 수강 중인 과목의 모듈에서 영상강의를 찾는다.
+     * 마감일은 항목의 due_at → lock_at(이후 잠김) 순으로 쓰고, 둘 다 없으면
+     * 공개일(없으면 지금)로부터 7일 뒤로 임시 지정한다(estimatedDue = true).
+     */
+    public List<DeadlineItem> fetchVideoLectures(List<Course> courses) throws IOException {
+        List<DeadlineItem> result = new ArrayList<>();
+        long now = System.currentTimeMillis();
+        long oldest = now - Format.DAY; // 어제 이전에 끝난 건 제외
+
+        for (Course course : courses) {
+            long courseId = course.id;
+            String courseName = course.name;
+            try {
+                JSONArray modules = getAll(BASE + "/api/v1/courses/" + courseId + "/modules?per_page=50"
+                        + "&include%5B%5D=items&include%5B%5D=content_details");
+                for (int m = 0; m < modules.length(); m++) {
+                    JSONObject module = modules.getJSONObject(m);
+                    JSONArray items = module.optJSONArray("items");
+                    if (items == null && module.optInt("items_count") > 0) {
+                        // 항목이 많으면 Canvas가 items를 생략하므로 따로 요청
+                        items = getAll(BASE + "/api/v1/courses/" + courseId + "/modules/"
+                                + module.optLong("id") + "/items?per_page=100&include%5B%5D=content_details");
+                    }
+                    if (items == null) continue;
+                    Long moduleUnlock = parseDate(module.optString("unlock_at", null));
+                    for (int i = 0; i < items.length(); i++) {
+                        DeadlineItem v = parseVideo(items.getJSONObject(i), courseId, courseName,
+                                moduleUnlock, now);
+                        if (v != null && v.dueAt >= oldest) result.add(v);
+                    }
+                }
+            } catch (AuthException e) {
+                throw e;
+            } catch (IOException | org.json.JSONException e) {
+                // 모듈 탭을 숨긴 과목 등(403/404)은 건너뛰고 다른 과목 계속
+            }
+        }
+        return result;
+    }
+
+    private static DeadlineItem parseVideo(JSONObject it, long courseId, String courseName,
+                                           Long moduleUnlock, long now) {
+        if (it.has("published") && !it.optBoolean("published", true)) return null;
+        String type = it.optString("type");
+        String title = it.optString("title", "");
+        String link = it.optString("external_url", "") + " " + it.optString("url", "");
+
+        boolean video;
+        switch (type) {
+            case "ExternalTool": // LearningX 강의콘텐츠는 대부분 이 형태
+                video = !NOT_VIDEO.matcher(title).find();
+                break;
+            case "ExternalUrl":
+                video = VIDEO_HINT.matcher(title + " " + link).find();
+                break;
+            case "File":
+                video = VIDEO_FILE.matcher(title).find() || VIDEO_HINT.matcher(title).find();
+                break;
+            case "Page":
+                video = VIDEO_HINT.matcher(title).find();
+                break;
+            default: // Assignment/Quiz/Discussion 은 플래너에서 이미 가져옴
+                video = false;
+        }
+        if (!video) return null;
+
+        JSONObject cd = it.optJSONObject("content_details");
+        Long due = null, unlock = moduleUnlock;
+        if (cd != null) {
+            due = parseDate(cd.optString("due_at", null));
+            if (due == null) due = parseDate(cd.optString("lock_at", null));
+            Long u = parseDate(cd.optString("unlock_at", null));
+            if (u != null) unlock = u;
+        }
+        boolean estimated = due == null;
+        if (estimated) {
+            long base = unlock != null ? unlock : now;
+            due = base + Format.DAY * DEFAULT_WATCH_DAYS;
+            // 마감 시각을 그날 23:59로
+            due = Format.startOfDay(due) + Format.DAY - 60_000L;
+        }
+
+        JSONObject req = it.optJSONObject("completion_requirement"); // 예: must_view
+        boolean done = req != null && req.optBoolean("completed");
+
+        String url = it.optString("html_url", "");
+        if (url.startsWith("/")) url = BASE + url;
+        String id = DeadlineItem.TYPE_VIDEO + "_" + courseId + "_" + it.optLong("id");
+        return new DeadlineItem(id, DeadlineItem.TYPE_VIDEO, title, courseName, due, url, done, estimated);
+    }
+
+    private static Long parseDate(String s) {
+        if (s == null || s.isEmpty() || "null".equals(s)) return null;
+        try {
+            return OffsetDateTime.parse(s).toInstant().toEpochMilli();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** 페이지를 따라가며 JSON 배열을 모두 합친다. */
+    private JSONArray getAll(String url) throws IOException {
+        JSONArray all = new JSONArray();
+        int pages = 0;
+        while (url != null && pages++ < 20) {
+            Response r = get(url);
+            try {
+                JSONArray arr = new JSONArray(r.body);
+                for (int i = 0; i < arr.length(); i++) all.put(arr.get(i));
+            } catch (org.json.JSONException e) {
+                throw new IOException("응답을 해석할 수 없습니다", e);
+            }
+            url = r.nextLink;
+        }
+        return all;
+    }
+
+    private static DeadlineItem parse(JSONObject o) {
+        String type = o.optString("plannable_type");
+        if ("announcement".equals(type)) return null;
+        JSONObject p = o.optJSONObject("plannable");
+        if (p == null) return null;
+
+        String date = firstNonEmpty(p.optString("due_at", null), o.optString("plannable_date", null),
+                p.optString("todo_date", null));
+        if (date == null) return null;
+        long dueAt;
+        try {
+            dueAt = OffsetDateTime.parse(date).toInstant().toEpochMilli();
+        } catch (Exception e) {
+            return null;
+        }
+
+        boolean done = false;
+        JSONObject sub = o.optJSONObject("submissions"); // false 이거나 객체
+        if (sub != null && (sub.optBoolean("submitted") || sub.optBoolean("excused"))) done = true;
+        JSONObject override = o.optJSONObject("planner_override");
+        if (override != null && override.optBoolean("marked_complete")) done = true;
+
+        String url = o.optString("html_url", "");
+        if (url.startsWith("/")) url = BASE + url;
+        String course = o.optString("context_name", "");
+        String title = p.optString("title", p.optString("name", "(제목 없음)"));
+        String id = type + "_" + o.optString("plannable_id", p.optString("id"));
+        return new DeadlineItem(id, type, title, course, dueAt, url, done);
+    }
+
+    private static String firstNonEmpty(String... values) {
+        for (String v : values) if (v != null && !v.isEmpty() && !"null".equals(v)) return v;
+        return null;
+    }
+
+    private static class Response {
+        String body;
+        String nextLink;
+    }
+
+    private Response get(String url) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(20000);
+        c.setRequestProperty("Authorization", "Bearer " + token);
+        c.setRequestProperty("Accept", "application/json");
+        try {
+            int code = c.getResponseCode();
+            if (code == 401) throw new AuthException();
+            if (code / 100 != 2) throw new IOException("서버 오류 (HTTP " + code + ")");
+            Response r = new Response();
+            r.body = readAll(c.getInputStream());
+            String link = c.getHeaderField("Link");
+            if (link != null) {
+                Matcher m = NEXT_LINK.matcher(link);
+                if (m.find()) r.nextLink = m.group(1);
+            }
+            return r;
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    private static String readAll(InputStream in) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        in.close();
+        return new String(out.toByteArray(), StandardCharsets.UTF_8);
+    }
+}
