@@ -114,7 +114,7 @@ public class CourseSettingsActivity extends AppCompatActivity {
                         Reminders.reschedule(this);
                         render();
                     })
-                    .setNegativeButton(R.string.cancel, null)
+                    .setNegativeButton("취소", null)
                     .show();
         });
         return row;

@@ -56,7 +56,7 @@ public class TaskEditActivity extends AppCompatActivity {
         kind = findViewById(R.id.kind);
         if (Task.KIND_VIDEO.equals(getIntent().getStringExtra(EXTRA_KIND))) {
             kind.check(R.id.kind_video);
-            toolbar.setTitle(R.string.edit_title_new_lecture);
+            toolbar.setTitle("강의 등록");
         }
 
         // 기본 마감 시각 23:59
@@ -95,10 +95,10 @@ public class TaskEditActivity extends AppCompatActivity {
 
     private void setupSubjects(String select) {
         subjectItems.clear();
-        subjectItems.add(getString(R.string.hint_subject));
+        subjectItems.add("과목을 선택하세요");
         subjectItems.addAll(Store.subjects(this));
         if (select != null && !select.isEmpty() && !subjectItems.contains(select)) subjectItems.add(select);
-        subjectItems.add(getString(R.string.subject_add));
+        subjectItems.add("+ 새 과목 추가");
 
         subjectAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, subjectItems);
         subjectAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
@@ -136,13 +136,13 @@ public class TaskEditActivity extends AppCompatActivity {
         new MaterialAlertDialogBuilder(this)
                 .setTitle("새 과목 추가")
                 .setView(box)
-                .setPositiveButton(R.string.ok, (d, w) -> {
+                .setPositiveButton("확인", (d, w) -> {
                     String name = input.getText().toString().trim();
                     if (name.isEmpty()) return;
                     Store.addSubject(this, name);
                     setupSubjects(name);
                 })
-                .setNegativeButton(R.string.cancel, null)
+                .setNegativeButton("취소", null)
                 .show();
     }
 

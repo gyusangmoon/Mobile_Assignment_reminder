@@ -47,7 +47,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
-            android:text="@string/courses_chip_show" />
+            android:text="보기" />
 
         <com.google.android.material.chip.Chip
             android:id="@+id/alarm"
@@ -55,7 +55,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
-            android:text="@string/courses_chip_alarm" />
+            android:text="알림" />
     </LinearLayout>
 
     <View

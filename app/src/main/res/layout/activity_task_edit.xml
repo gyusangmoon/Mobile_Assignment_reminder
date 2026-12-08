@@ -10,7 +10,7 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        app:title="@string/edit_title_new" />
+        app:title="과제 등록" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -31,7 +31,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="@string/label_kind" />
+                android:text="종류" />
 
             <RadioGroup
                 android:id="@+id/kind"
@@ -45,14 +45,14 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="@string/kind_task" />
+                    android:text="과제" />
 
                 <RadioButton
                     android:id="@+id/kind_video"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="@string/kind_video" />
+                    android:text="영상강의" />
             </RadioGroup>
 
             <!-- 과제명 * -->
@@ -60,14 +60,14 @@
                 style="@style/FieldLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/label_title" />
+                android:text="과제명 *" />
 
             <EditText
                 android:id="@+id/title"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
                 android:background="@drawable/bg_input"
-                android:hint="@string/hint_title"
+                android:hint="과제명을 입력하세요"
                 android:importantForAutofill="no"
                 android:inputType="text"
                 android:maxLength="60"
@@ -80,7 +80,7 @@
                 style="@style/FieldLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/label_subject" />
+                android:text="과목 선택" />
 
             <FrameLayout
                 android:layout_width="match_parent"
@@ -109,7 +109,7 @@
                 style="@style/FieldLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/label_due" />
+                android:text="마감일 선택 *" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -125,7 +125,7 @@
                     android:drawableEnd="@drawable/ic_calendar"
                     android:foreground="?attr/selectableItemBackground"
                     android:gravity="center_vertical"
-                    android:hint="@string/hint_due"
+                    android:hint="날짜를 선택하세요"
                     android:paddingStart="14dp"
                     android:paddingEnd="12dp"
                     android:textColor="@color/text_main"
@@ -155,7 +155,7 @@
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:layout_margin="16dp"
-        android:text="@string/save"
+        android:text="저장하기"
         android:textSize="16sp"
         app:cornerRadius="28dp" />
 </LinearLayout>

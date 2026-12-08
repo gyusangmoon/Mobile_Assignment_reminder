@@ -1,6 +1,6 @@
 <!-- 홈 화면 오른쪽 위 톱니바퀴 메뉴 -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:id="@+id/action_courses" android:title="@string/menu_courses" />
-    <item android:id="@+id/action_token" android:title="@string/menu_token" />
-    <item android:id="@+id/action_refresh" android:title="@string/menu_refresh" />
+    <item android:id="@+id/action_courses" android:title="과목 관리 (교과/비교과)" />
+    <item android:id="@+id/action_token" android:title="Canvas LMS 연동" />
+    <item android:id="@+id/action_refresh" android:title="LMS 과제 가져오기" />
 </menu>

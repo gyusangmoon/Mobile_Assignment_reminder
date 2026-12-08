@@ -96,12 +96,12 @@ public final class Reminders {
     public static void createChannels(Context ctx) {
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
         NotificationChannel deadline = new NotificationChannel(CHANNEL_DEADLINE,
-                ctx.getString(R.string.channel_deadline), NotificationManager.IMPORTANCE_HIGH);
+                "마감 알림", NotificationManager.IMPORTANCE_HIGH);
         deadline.setDescription("과제 마감이 다가오면 알려 줍니다");
         nm.createNotificationChannel(deadline);
 
         NotificationChannel lms = new NotificationChannel(CHANNEL_LMS,
-                ctx.getString(R.string.channel_lms), NotificationManager.IMPORTANCE_HIGH);
+                "새 과제·영상강의 알림", NotificationManager.IMPORTANCE_HIGH);
         lms.setDescription("LMS에 새 과제나 영상강의가 올라오면 알려 줍니다");
         nm.createNotificationChannel(lms);
     }

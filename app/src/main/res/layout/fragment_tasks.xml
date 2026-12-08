@@ -25,14 +25,14 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="@string/tasks_title" />
+                android:text="과제 목록" />
 
             <ImageButton
                 android:id="@+id/courses"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/menu_courses"
+                android:contentDescription="과목 관리 (교과/비교과)"
                 android:src="@drawable/ic_tune" />
 
             <ImageButton
@@ -40,7 +40,7 @@
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/task_add"
+                android:contentDescription="과제 추가"
                 android:src="@drawable/ic_add" />
         </LinearLayout>
 
@@ -66,21 +66,21 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/cat_all" />
+                    android:text="모든 과목" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/cat_curricular"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/cat_curricular" />
+                    android:text="교과목" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/cat_extra"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/cat_extra" />
+                    android:text="비교과목" />
             </com.google.android.material.chip.ChipGroup>
         </HorizontalScrollView>
 
@@ -107,21 +107,21 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/filter_all" />
+                    android:text="전체" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chip_progress"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/filter_progress" />
+                    android:text="진행 중" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chip_done"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/filter_done" />
+                    android:text="완료" />
             </com.google.android.material.chip.ChipGroup>
 
             <TextView
@@ -130,7 +130,7 @@
                 android:layout_height="wrap_content"
                 android:background="?attr/selectableItemBackground"
                 android:padding="6dp"
-                android:text="@string/sort_due"
+                android:text="마감일순 ▾"
                 android:textColor="@color/text_sub"
                 android:textSize="13sp" />
         </LinearLayout>
@@ -152,7 +152,7 @@
         android:layout_gravity="center"
         android:gravity="center"
         android:lineSpacingExtra="4dp"
-        android:text="@string/tasks_empty"
+        android:text="등록된 과제가 없습니다.\n아래 [+ 과제 추가]를 눌러 보세요."
         android:textColor="@color/muted"
         android:visibility="gone" />
 
@@ -162,6 +162,6 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
-        android:text="@string/task_add"
+        android:text="과제 추가"
         app:icon="@drawable/ic_add" />
 </FrameLayout>

@@ -10,7 +10,7 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        app:title="@string/menu_courses" />
+        app:title="과목 관리 (교과/비교과)" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -31,7 +31,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="4dp"
                 android:lineSpacingExtra="3dp"
-                android:text="@string/courses_help" />
+                android:text="이름이 [ ]로 시작하는 LMS 과목(예: [취업지원실] …)은 비교과목, 나머지는 교과목으로 자동 분류돼요. 과목 이름을 누르면 다른 분류로 옮길 수 있어요.\n분류 스위치를 끄면 그 분류 전체가 목록·홈에서 숨겨지거나 알림이 오지 않아요." />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

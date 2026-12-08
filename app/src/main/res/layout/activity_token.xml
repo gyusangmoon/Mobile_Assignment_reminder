@@ -9,7 +9,7 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        app:title="@string/token_title" />
+        app:title="Canvas LMS 연동 (선택)" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -25,7 +25,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:lineSpacingExtra="4dp"
-                android:text="@string/token_help"
+                android:text="공주대 Canvas LMS의 과제·퀴즈 마감을 자동으로 과제 목록에 가져옵니다. 사용하지 않아도 앱의 모든 기능을 쓸 수 있습니다.\n\n1. 브라우저에서 knulms.kongju.ac.kr 에 로그인\n2. 왼쪽 메뉴 [계정] → [설정]\n3. [승인된 통합] 아래 [+ 새 액세스 토큰] 클릭\n4. 용도(예: 과제 알람)를 적고 만료일은 비워 두면 무기한\n5. 생성된 토큰을 복사해 아래에 붙여 넣기\n\n토큰은 이 기기 안에만 암호화되어 저장되며, knulms.kongju.ac.kr 외에는 전송되지 않습니다."
                 android:textColor="@color/text_main" />
 
             <TextView
@@ -43,7 +43,7 @@
                 android:layout_height="52dp"
                 android:layout_marginTop="16dp"
                 android:background="@drawable/bg_input"
-                android:hint="@string/token_hint"
+                android:hint="액세스 토큰 붙여 넣기"
                 android:importantForAutofill="no"
                 android:inputType="textPassword"
                 android:paddingStart="14dp"
@@ -54,7 +54,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
                 android:layout_marginTop="12dp"
-                android:text="@string/token_save"
+                android:text="확인 후 저장"
                 app:cornerRadius="26dp" />
 
             <com.google.android.material.button.MaterialButton
@@ -64,7 +64,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"
                 android:layout_marginTop="4dp"
-                android:text="@string/token_disconnect"
+                android:text="연동 해제"
                 android:visibility="gone" />
 
             <ProgressBar

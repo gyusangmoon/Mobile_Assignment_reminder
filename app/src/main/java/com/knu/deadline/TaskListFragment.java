@@ -63,9 +63,9 @@ public class TaskListFragment extends MainActivity.TabFragment {
         empty = v.findViewById(R.id.empty);
         sort = v.findViewById(R.id.sort);
         ((TextView) v.findViewById(R.id.screen_title)).setText(
-                videos() ? R.string.lectures_title : R.string.tasks_title);
+                videos() ? "강의 목록" : "과제 목록");
         ExtendedFloatingActionButton fab = v.findViewById(R.id.fab);
-        fab.setText(videos() ? R.string.lecture_add : R.string.task_add);
+        fab.setText(videos() ? "강의 추가" : "과제 추가");
 
         RecyclerView list = v.findViewById(R.id.list);
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -95,8 +95,8 @@ public class TaskListFragment extends MainActivity.TabFragment {
         chipDone = v.findViewById(R.id.chip_done);
         if (videos()) {
             // 강의 탭: 진행 중/완료 대신 '안 본 강의 / 본 강의'로 구분하고, 처음엔 안 본 강의부터 보여 줌
-            chipProgress.setText(R.string.filter_unwatched);
-            chipDone.setText(R.string.filter_watched);
+            chipProgress.setText("안 본 강의");
+            chipDone.setText("본 강의");
             filter = FILTER_PROGRESS;
             filters.check(R.id.chip_progress);
         }
@@ -109,7 +109,7 @@ public class TaskListFragment extends MainActivity.TabFragment {
 
         sort.setOnClickListener(x -> {
             sortByImportance = !sortByImportance;
-            sort.setText(sortByImportance ? R.string.sort_importance : R.string.sort_due);
+            sort.setText(sortByImportance ? "중요도순 ▾" : "마감일순 ▾");
             refresh();
         });
 
@@ -138,8 +138,8 @@ public class TaskListFragment extends MainActivity.TabFragment {
         }
         Collections.sort(shown, sortByImportance ? Task.BY_IMPORTANCE : Task.BY_PRIORITY);
         // 칩에 개수 표시: "안 본 강의 3", "본 강의 12"
-        chipProgress.setText(getString(videos() ? R.string.filter_unwatched : R.string.filter_progress) + " " + open);
-        chipDone.setText(getString(videos() ? R.string.filter_watched : R.string.filter_done) + " " + done);
+        chipProgress.setText((videos() ? "안 본 강의" : "진행 중") + " " + open);
+        chipDone.setText((videos() ? "본 강의" : "완료") + " " + done);
         adapter.setItems(shown);
 
         if (shown.isEmpty()) {
@@ -147,11 +147,11 @@ public class TaskListFragment extends MainActivity.TabFragment {
             if (videos()) {
                 msg = filter == FILTER_DONE ? "아직 본 강의가 없습니다."
                         : filter == FILTER_PROGRESS ? "안 본 강의가 없어요. 모두 시청했어요! "
-                        : getString(R.string.lectures_empty);
+                        : "등록된 영상강의가 없습니다.\nLMS를 연동하면 새 영상강의가 자동으로 들어와요.";
             } else {
                 msg = filter == FILTER_DONE ? "완료한 과제가 없습니다."
                         : filter == FILTER_PROGRESS ? "진행 중인 과제가 없습니다."
-                        : getString(R.string.tasks_empty);
+                        : "등록된 과제가 없습니다.\n아래 [+ 과제 추가]를 눌러 보세요.";
             }
             if (hidden > 0) msg += "\n(숨긴 과목의 항목 " + hidden + "개는 과목 관리에서 다시 볼 수 있어요)";
             empty.setText(msg);
@@ -167,12 +167,12 @@ public class TaskListFragment extends MainActivity.TabFragment {
                 .setTitle("삭제")
                 .setMessage("'" + task.title + "'을(를) 삭제할까요?"
                         + (task.externalId != null ? "\n(LMS에서 가져온 항목은 다음 동기화 때 다시 들어올 수 있어요)" : ""))
-                .setPositiveButton(R.string.menu_delete, (d, w) -> {
+                .setPositiveButton("삭제", (d, w) -> {
                     AppDb.get(requireContext()).deleteTask(task.id);
                     Reminders.reschedule(requireContext());
                     refresh();
                 })
-                .setNegativeButton(R.string.cancel, null)
+                .setNegativeButton("취소", null)
                 .show();
     }
 

@@ -18,11 +18,11 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:text="@string/courses_show" />
+        android:text="목록·홈에 보이기" />
 
     <com.google.android.material.materialswitch.MaterialSwitch
         android:id="@+id/section_alarm"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/courses_alarm" />
+        android:text="알림 받기 (마감·새 과제·영상강의)" />
 </LinearLayout>
