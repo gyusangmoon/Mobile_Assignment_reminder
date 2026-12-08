@@ -2,16 +2,12 @@ package com.knu.deadline;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.view.LayoutInflater;
-import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -19,13 +15,9 @@ import androidx.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /** ① 홈 화면: 안 본 영상강의 목록, 마감 전 과제 목록. */
 public class HomeFragment extends MainActivity.TabFragment {
-    private final Handler ui = new Handler(Looper.getMainLooper());
-    private final ExecutorService io = Executors.newSingleThreadExecutor();
 
     private LinearLayout urgentList, unwatchedList;
     private TextView unwatchedCount;
@@ -92,47 +84,15 @@ public class HomeFragment extends MainActivity.TabFragment {
     private void showSettingsMenu(View anchor) {
         PopupMenu menu = new PopupMenu(requireContext(), anchor);
         menu.inflate(R.menu.main);
-        Menu m = menu.getMenu();
-        m.findItem(R.id.action_refresh).setVisible(Store.getToken(requireContext()) != null);
         menu.setOnMenuItemClickListener(item -> {
             int id = item.getItemId();
             if (id == R.id.action_courses) {
                 startActivity(new Intent(requireContext(), CourseSettingsActivity.class));
             } else if (id == R.id.action_token) {
                 startActivity(new Intent(requireContext(), TokenActivity.class));
-            } else if (id == R.id.action_refresh) {
-                syncCanvas();
             }
             return true;
         });
         menu.show();
-    }
-
-    /** (선택 기능) Canvas LMS에서 과제 가져오기 */
-    private void syncCanvas() {
-        Toast.makeText(requireContext(), "LMS에서 가져오는 중…", Toast.LENGTH_SHORT).show();
-        android.content.Context app = requireContext().getApplicationContext();
-        io.execute(() -> {
-            String msg;
-            try {
-                int added = SyncWorker.sync(app);
-                msg = added > 0 ? "새 과제 " + added + "개를 가져왔습니다" : "새로 가져올 과제가 없습니다";
-            } catch (CanvasClient.AuthException e) {
-                msg = "토큰이 만료되었거나 잘못되었습니다. 다시 연동해 주세요.";
-            } catch (Exception e) {
-                msg = "가져오기 실패: " + (e.getMessage() != null ? e.getMessage() : "네트워크 오류");
-            }
-            final String text = msg;
-            ui.post(() -> {
-                Toast.makeText(app, text, Toast.LENGTH_LONG).show();
-                if (getView() != null && !isHidden()) refresh();
-            });
-        });
-    }
-
-    @Override
-    public void onDestroy() {
-        super.onDestroy();
-        io.shutdown();
     }
 }
