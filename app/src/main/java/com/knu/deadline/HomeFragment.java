@@ -23,7 +23,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** ① 홈 화면: 안 본 영상강의 목록, 마감 전 과제 목록. */
-public class HomeFragment extends TabFragment {
+public class HomeFragment extends MainActivity.TabFragment {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newSingleThreadExecutor();
 
@@ -50,7 +50,7 @@ public class HomeFragment extends TabFragment {
         long now = System.currentTimeMillis();
         List<Task> upcoming = new ArrayList<>();
         for (Task t : AppDb.get(requireContext()).getTasks()) {
-            if (!t.completed && t.dueAt > now && Courses.isVisible(requireContext(), t)) upcoming.add(t);
+            if (!t.completed && t.dueAt > now && Store.isVisible(requireContext(), t)) upcoming.add(t);
         }
 
         // ⏰ 마감 전인 '과제' 전부 (마감 빠른 순, 영상강의는 위 카드에서 따로 보여 줌)
@@ -62,7 +62,7 @@ public class HomeFragment extends TabFragment {
         // 🎬 안 본 영상강의: 목록으로 (숨긴 과목 제외, 마감 지난 것은 맨 아래)
         List<Task> unwatched = new ArrayList<>();
         for (Task t : AppDb.get(requireContext()).getTasks()) {
-            if (!t.isVideo() || t.completed || !Courses.isVisible(requireContext(), t)) continue;
+            if (!t.isVideo() || t.completed || !Store.isVisible(requireContext(), t)) continue;
             unwatched.add(t);
         }
         Collections.sort(unwatched, (a, b) -> {
@@ -82,7 +82,7 @@ public class HomeFragment extends TabFragment {
             TextView title = row.findViewById(R.id.title);
             String name = t.title;
             title.setText(t.subject.isEmpty() ? name : name + "  ·  " + t.subject);
-            TaskUi.bindDday(row.findViewById(R.id.dday), t);
+            Task.bindDday(row.findViewById(R.id.dday), t);
             row.setOnClickListener(v ->
                     main().selectTab(t.isVideo() ? MainActivity.TAB_LECTURES : MainActivity.TAB_TASKS));
             parent.addView(row);

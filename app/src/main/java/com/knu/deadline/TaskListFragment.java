@@ -1,10 +1,13 @@
 package com.knu.deadline;
 
 import android.content.Intent;
+import android.graphics.Paint;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.CheckBox;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -26,7 +29,7 @@ import java.util.List;
  * 과목 분류(교과목/비교과목), 진행 상태, 정렬로 걸러 보고, 완료 체크·추가를 한다.
  * 과목 관리에서 숨긴 과목·분류는 여기서도 보이지 않는다.
  */
-public class TaskListFragment extends TabFragment implements TaskAdapter.Listener {
+public class TaskListFragment extends MainActivity.TabFragment {
     private static final String ARG_KIND = "kind";
     private static final int FILTER_ALL = 0, FILTER_PROGRESS = 1, FILTER_DONE = 2;
     private static final int CAT_ALL = -1;
@@ -66,14 +69,24 @@ public class TaskListFragment extends TabFragment implements TaskAdapter.Listene
 
         RecyclerView list = v.findViewById(R.id.list);
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
-        adapter = new TaskAdapter(this);
+        adapter = new TaskAdapter(new TaskAdapter.Listener() {
+            @Override
+            public void onLongClick(Task task) {
+                confirmDelete(task);
+            }
+
+            @Override
+            public void onToggleDone(Task task, boolean done) {
+                toggleDone(task, done);
+            }
+        });
         list.setAdapter(adapter);
 
         ChipGroup categories = v.findViewById(R.id.categories);
         categories.setOnCheckedStateChangeListener((group, ids) -> {
             int id = ids.isEmpty() ? R.id.cat_all : ids.get(0);
-            category = id == R.id.cat_curricular ? Courses.CURRICULAR
-                    : id == R.id.cat_extra ? Courses.EXTRA : CAT_ALL;
+            category = id == R.id.cat_curricular ? Store.CURRICULAR
+                    : id == R.id.cat_extra ? Store.EXTRA : CAT_ALL;
             refresh();
         });
 
@@ -116,8 +129,8 @@ public class TaskListFragment extends TabFragment implements TaskAdapter.Listene
         int hidden = 0, open = 0, done = 0;
         for (Task t : AppDb.get(requireContext()).getTasks()) {
             if (!kind.equals(t.kind)) continue;
-            if (!Courses.isVisible(requireContext(), t)) { hidden++; continue; }
-            if (category != CAT_ALL && Courses.category(requireContext(), t.subject) != category) continue;
+            if (!Store.isVisible(requireContext(), t)) { hidden++; continue; }
+            if (category != CAT_ALL && Store.category(requireContext(), t.subject) != category) continue;
             if (t.completed) done++; else open++;
             if (filter == FILTER_PROGRESS && t.completed) continue;
             if (filter == FILTER_DONE && !t.completed) continue;
@@ -133,7 +146,7 @@ public class TaskListFragment extends TabFragment implements TaskAdapter.Listene
             String msg;
             if (videos()) {
                 msg = filter == FILTER_DONE ? "아직 본 강의가 없습니다."
-                        : filter == FILTER_PROGRESS ? "안 본 강의가 없어요. 모두 시청했어요! 🎉"
+                        : filter == FILTER_PROGRESS ? "안 본 강의가 없어요. 모두 시청했어요! "
                         : getString(R.string.lectures_empty);
             } else {
                 msg = filter == FILTER_DONE ? "완료한 과제가 없습니다."
@@ -149,25 +162,23 @@ public class TaskListFragment extends TabFragment implements TaskAdapter.Listene
     }
 
     /** 길게 누르면 삭제 확인 */
-    @Override
-    public void onLongClick(Task task) {
+    private void confirmDelete(Task task) {
         new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
                 .setTitle("삭제")
                 .setMessage("'" + task.title + "'을(를) 삭제할까요?"
                         + (task.externalId != null ? "\n(LMS에서 가져온 항목은 다음 동기화 때 다시 들어올 수 있어요)" : ""))
                 .setPositiveButton(R.string.menu_delete, (d, w) -> {
                     AppDb.get(requireContext()).deleteTask(task.id);
-                    ReminderScheduler.reschedule(requireContext());
+                    Reminders.reschedule(requireContext());
                     refresh();
                 })
                 .setNegativeButton(R.string.cancel, null)
                 .show();
     }
 
-    @Override
-    public void onToggleDone(Task task, boolean done) {
+    private void toggleDone(Task task, boolean done) {
         AppDb.get(requireContext()).setCompleted(task.id, done);
-        ReminderScheduler.reschedule(requireContext());
+        Reminders.reschedule(requireContext());
         View root = getView();
         if (root == null) return;
         root.postDelayed(this::refresh, 250); // 체크 애니메이션이 보이도록 살짝 늦게 갱신
@@ -177,8 +188,110 @@ public class TaskListFragment extends TabFragment implements TaskAdapter.Listene
         Snackbar.make(root, msg,
                 Snackbar.LENGTH_SHORT).setAction("되돌리기", x -> {
             AppDb.get(x.getContext()).setCompleted(task.id, !done);
-            ReminderScheduler.reschedule(x.getContext());
+            Reminders.reschedule(x.getContext());
             refresh();
         }).show();
+    }
+
+    /** 과제·강의 목록(RecyclerView) 어댑터. */
+    static class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.Holder> {
+
+        public interface Listener {
+            /** 한 줄을 길게 눌렀을 때 (삭제) */
+            void onLongClick(Task task);
+            void onToggleDone(Task task, boolean done);
+        }
+
+        private final List<Task> items = new ArrayList<>();
+        private final Listener listener;
+
+        public TaskAdapter(Listener listener) {
+            this.listener = listener;
+        }
+
+        public void setItems(List<Task> list) {
+            items.clear();
+            items.addAll(list);
+            notifyDataSetChanged();
+        }
+
+        @NonNull
+        @Override
+        public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_task, parent, false);
+            return new Holder(v);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull Holder h, int position) {
+            Task t = items.get(position);
+            h.title.setText(t.title);
+            int flags = h.title.getPaintFlags();
+            h.title.setPaintFlags(t.completed ? flags | Paint.STRIKE_THRU_TEXT_FLAG
+                    : flags & ~Paint.STRIKE_THRU_TEXT_FLAG);
+            h.title.setAlpha(t.completed ? 0.5f : 1f);
+
+            if (t.description.isEmpty()) {
+                h.desc.setVisibility(View.GONE);
+            } else {
+                h.desc.setVisibility(View.VISIBLE);
+                h.desc.setText(t.description);
+            }
+
+            StringBuilder meta = new StringBuilder();
+            if (!t.subject.isEmpty()) meta.append(t.subject).append(" · ");
+            meta.append("마감 ").append(Format.dateTime(t.dueAt));
+            if (t.importance == Task.IMPORTANCE_HIGH) meta.append(" · ★중요");
+            h.meta.setText(meta);
+
+            Task.bindDday(h.dday, t);
+
+            // LMS에서 가져온 항목이면 'LMS' 버튼으로 바로 LMS 페이지 열기
+            if (t.url == null || t.url.isEmpty()) {
+                h.openLms.setVisibility(View.GONE);
+            } else {
+                h.openLms.setVisibility(View.VISIBLE);
+                h.openLms.setOnClickListener(v ->
+                        v.getContext().startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(t.url))));
+            }
+
+            h.check.setOnCheckedChangeListener(null); // 재활용 시 이벤트 방지
+            h.check.setChecked(t.completed);
+            h.check.setOnCheckedChangeListener((b, checked) -> listener.onToggleDone(t, checked));
+            // 줄을 누르면: LMS 항목은 LMS 페이지, 직접 등록한 항목은 체크 토글. 길게 누르면 삭제.
+            h.row.setOnClickListener(v -> {
+                if (t.url != null && !t.url.isEmpty()) {
+                    v.getContext().startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(t.url)));
+                } else {
+                    h.check.toggle();
+                }
+            });
+            h.row.setOnLongClickListener(v -> {
+                listener.onLongClick(t);
+                return true;
+            });
+        }
+
+        @Override
+        public int getItemCount() {
+            return items.size();
+        }
+
+        static class Holder extends RecyclerView.ViewHolder {
+            final View row;
+            final CheckBox check;
+            final TextView title, desc, meta, dday, openLms;
+
+            Holder(View v) {
+                super(v);
+                row = v.findViewById(R.id.row);
+                check = v.findViewById(R.id.check);
+                title = v.findViewById(R.id.title);
+                desc = v.findViewById(R.id.desc);
+                meta = v.findViewById(R.id.meta);
+                dday = v.findViewById(R.id.dday);
+                openLms = v.findViewById(R.id.open_lms);
+            }
+        }
     }
 }

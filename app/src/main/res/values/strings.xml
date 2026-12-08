@@ -41,15 +41,7 @@
     <string name="subject_add">+ 새 과목 추가</string>
     <string name="label_due">마감일 선택 *</string>
     <string name="hint_due">날짜를 선택하세요</string>
-    <string name="label_importance">중요도</string>
-    <string name="label_estimate">예상 소요시간 (분, 선택사항)</string>
-    <string name="hint_estimate">예: 90</string>
-    <string name="label_desc">설명 (선택사항)</string>
-    <string name="hint_desc">과제에 대한 설명을 입력하세요</string>
     <string name="save">저장하기</string>
-    <string name="importance_low">낮음</string>
-    <string name="importance_normal">보통</string>
-    <string name="importance_high">높음</string>
 
     <string name="open_lms">LMS에서 열기</string>
     <string name="menu_delete">삭제</string>

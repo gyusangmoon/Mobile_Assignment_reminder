@@ -6,6 +6,8 @@ import androidx.annotation.NonNull;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 
+import com.knu.deadline.CanvasClient.DeadlineItem;
+
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,7 +49,7 @@ public class SyncWorker extends Worker {
                 List<CanvasClient.Course> courses = client.fetchCourses();
                 List<String> names = new ArrayList<>();
                 for (CanvasClient.Course c : courses) names.add(c.name);
-                Courses.saveKnown(ctx, names);
+                Store.saveKnown(ctx, names);
                 items.addAll(client.fetchVideoLectures(courses));
             } catch (CanvasClient.AuthException e) {
                 throw e;
@@ -77,7 +79,7 @@ public class SyncWorker extends Worker {
                     insertedNow.add(item.id);
                     added++;
                     // 알림을 끈 과목·분류(예: 비교과목)는 새 영상 알림에서 제외
-                    if (!t.completed && Courses.alarmsOn(ctx, t.subject)) {
+                    if (!t.completed && Store.alarmsOn(ctx, t.subject)) {
                         if (t.isVideo()) newVideos.add(t);
                         else if (t.dueAt > System.currentTimeMillis()) newTasks.add(t);
                     }
@@ -98,7 +100,7 @@ public class SyncWorker extends Worker {
                     }
                     db.updateTask(t);
                     if (becameVideo && insertedNow.contains(item.id) && !t.completed
-                            && Courses.alarmsOn(ctx, t.subject)) {
+                            && Store.alarmsOn(ctx, t.subject)) {
                         newVideos.add(t);
                     }
                 }
@@ -108,20 +110,20 @@ public class SyncWorker extends Worker {
             // (출석 연동 영상처럼 같은 동기화 안에서 영상으로 바뀐 항목은 과제 알림에서 뺌)
             newTasks.removeIf(Task::isVideo);
             if (Store.taskBaselineDone(ctx) && !newTasks.isEmpty()) {
-                Notifications.showNewTasks(ctx, newTasks);
+                Reminders.showNewTasks(ctx, newTasks);
             }
             Store.setTaskBaselineDone(ctx);
 
             // 처음 영상 동기화 때는 이미 올라와 있던 영상을 '새 영상'으로 알리지 않음
             if (videosOk) {
                 if (Store.videoBaselineDone(ctx) && !newVideos.isEmpty()) {
-                    Notifications.showNewVideos(ctx, newVideos);
+                    Reminders.showNewVideos(ctx, newVideos);
                 }
                 Store.setVideoBaselineDone(ctx);
             }
 
             Store.setSynced(ctx);
-            ReminderScheduler.reschedule(ctx);
+            Reminders.reschedule(ctx);
             return added;
         } catch (IOException e) {
             Store.setError(ctx, e.getMessage());

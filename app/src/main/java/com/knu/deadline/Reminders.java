@@ -9,15 +9,89 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 
+import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
+import androidx.work.Constraints;
+import androidx.work.Data;
+import androidx.work.ExistingPeriodicWorkPolicy;
+import androidx.work.ExistingWorkPolicy;
+import androidx.work.NetworkType;
+import androidx.work.OneTimeWorkRequest;
+import androidx.work.PeriodicWorkRequest;
+import androidx.work.WorkManager;
+import androidx.work.WorkerParameters;
 
-public final class Notifications {
+import java.util.concurrent.TimeUnit;
+
+/**
+ * 알림 담당: 마감 전 알림 예약(WorkManager), LMS 주기 동기화 예약, 상태표시줄 알림 띄우기.
+ * (예전 ReminderScheduler + ReminderWorker + Notifications 를 하나로 합침)
+ */
+public final class Reminders {
+    private Reminders() {}
+
+    // ═══════════ 예약 ═══════════
+
+    /** 마감 몇 시간 전에 알릴지. */
+    static final int[] HOURS_BEFORE = {24, 3, 1};
+    static final String TAG_REMINDER = "reminder";
+    private static final String SYNC_WORK = "canvas_sync";
+
+    /** Canvas 토큰이 있으면 1시간마다 동기화, 없으면 취소. */
+    public static void updatePeriodicSync(Context ctx) {
+        WorkManager wm = WorkManager.getInstance(ctx);
+        if (Store.getToken(ctx) == null) {
+            wm.cancelUniqueWork(SYNC_WORK);
+            return;
+        }
+        PeriodicWorkRequest req = new PeriodicWorkRequest.Builder(SyncWorker.class, 1, TimeUnit.HOURS)
+                .setConstraints(new Constraints.Builder()
+                        .setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build();
+        wm.enqueueUniquePeriodicWork(SYNC_WORK, ExistingPeriodicWorkPolicy.KEEP, req);
+    }
+
+    /** 앱을 열 때: 마지막 동기화가 30분 넘게 지났으면 바로 한 번 가져온다 (새 영상강의 빨리 알림). */
+    public static void syncNowIfStale(Context ctx) {
+        if (Store.getToken(ctx) == null) return;
+        if (System.currentTimeMillis() - Store.lastSync(ctx) < TimeUnit.MINUTES.toMillis(30)) return;
+        OneTimeWorkRequest req = new OneTimeWorkRequest.Builder(SyncWorker.class)
+                .setConstraints(new Constraints.Builder()
+                        .setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build();
+        WorkManager.getInstance(ctx).enqueueUniqueWork(SYNC_WORK + "_now", ExistingWorkPolicy.KEEP, req);
+    }
+
+    /** 과제가 추가·수정·삭제·완료될 때마다 호출: 기존 예약을 지우고 미완료 과제만 다시 예약. */
+    public static void reschedule(Context ctx) {
+        WorkManager wm = WorkManager.getInstance(ctx);
+        wm.cancelAllWorkByTag(TAG_REMINDER);
+        long now = System.currentTimeMillis();
+        for (Task task : AppDb.get(ctx).getTasks()) {
+            if (task.completed || !Store.alarmsOn(ctx, task.subject)) continue;
+            for (int h : HOURS_BEFORE) {
+                long fireAt = task.dueAt - TimeUnit.HOURS.toMillis(h);
+                if (fireAt <= now) continue;
+                Data data = new Data.Builder()
+                        .putLong(Worker.KEY_ID, task.id)
+                        .putInt(Worker.KEY_HOURS, h)
+                        .build();
+                OneTimeWorkRequest req = new OneTimeWorkRequest.Builder(Worker.class)
+                        .setInitialDelay(fireAt - now, TimeUnit.MILLISECONDS)
+                        .setInputData(data)
+                        .addTag(TAG_REMINDER)
+                        .build();
+                wm.enqueueUniqueWork("rem_" + task.id + "_" + h, ExistingWorkPolicy.REPLACE, req);
+            }
+        }
+    }
+
+    // ═══════════ 상태표시줄 알림 ═══════════
+
     public static final String CHANNEL_DEADLINE = "deadlines";
     public static final String CHANNEL_LMS = "lms_new";
-
-    private Notifications() {}
 
     public static void createChannels(Context ctx) {
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
@@ -106,5 +180,32 @@ public final class Notifications {
                 .setContentIntent(pi)
                 .setAutoCancel(true);
         NotificationManagerCompat.from(ctx).notify(1000 + (int) task.id, b.build());
+    }
+
+    // ═══════════ 예약된 시각에 깨어나는 작업 ═══════════
+
+    /** 예약된 시각에 깨어나, 아직 미완료인 과제면 마감 알림을 띄운다. */
+    public static class Worker extends androidx.work.Worker {
+        static final String KEY_ID = "id";
+        static final String KEY_HOURS = "hours";
+
+        public Worker(@NonNull Context ctx, @NonNull WorkerParameters params) {
+            super(ctx, params);
+        }
+
+        @NonNull
+        @Override
+        public Result doWork() {
+            Context ctx = getApplicationContext();
+            long id = getInputData().getLong(KEY_ID, -1);
+            int hours = getInputData().getInt(KEY_HOURS, 0);
+            Task task = id < 0 ? null : AppDb.get(ctx).getTask(id);
+            if (task == null || task.completed || task.dueAt <= System.currentTimeMillis()
+                    || !Store.alarmsOn(ctx, task.subject)) {
+                return Result.success();
+            }
+            showDeadline(ctx, task, hours >= 24 ? (hours / 24) + "일" : hours + "시간");
+            return Result.success();
+        }
     }
 }

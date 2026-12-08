@@ -43,7 +43,8 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        Notifications.createChannels(this);
+        Reminders.createChannels(this);
+        Reminders.reschedule(this); // 마감 알림 예약을 최신 상태로 (클래스 이름이 바뀌어도 다시 예약)
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this,
                 Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
@@ -74,8 +75,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        ReminderScheduler.updatePeriodicSync(this);
-        ReminderScheduler.syncNowIfStale(this);
+        Reminders.updatePeriodicSync(this);
+        Reminders.syncNowIfStale(this);
     }
 
     @Override
@@ -130,6 +131,29 @@ public class MainActivity extends AppCompatActivity {
             case TAB_TASKS: return TaskListFragment.newInstance(Task.KIND_TASK);
             case TAB_LECTURES: return TaskListFragment.newInstance(Task.KIND_VIDEO);
             default: return new HomeFragment();
+        }
+    }
+
+    /** 하단 탭 화면의 공통 부모: 화면이 다시 보일 때마다 refresh()로 최신 데이터를 그린다. */
+    public abstract static class TabFragment extends Fragment {
+
+        /** DB/상태를 다시 읽어 화면을 갱신. */
+        public abstract void refresh();
+
+        @Override
+        public void onResume() {
+            super.onResume();
+            if (!isHidden()) refresh();
+        }
+
+        @Override
+        public void onHiddenChanged(boolean hidden) {
+            super.onHiddenChanged(hidden);
+            if (!hidden && isResumed()) refresh();
+        }
+
+        protected MainActivity main() {
+            return (MainActivity) requireActivity();
         }
     }
 }

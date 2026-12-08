@@ -28,10 +28,10 @@ public class TaskEditActivity extends AppCompatActivity {
     /** 새로 등록할 때 기본 종류 (강의 탭에서 누르면 영상강의) */
     public static final String EXTRA_KIND = "kind";
 
-    private EditText title, estimate, desc;
+    private EditText title;
     private Spinner subject;
     private TextView dueDate, dueTime;
-    private RadioGroup importance, kind;
+    private RadioGroup kind;
 
     private final List<String> subjectItems = new ArrayList<>(); // [안내문구, 과목..., +새 과목]
     private ArrayAdapter<String> subjectAdapter;
@@ -53,14 +53,11 @@ public class TaskEditActivity extends AppCompatActivity {
         subject = findViewById(R.id.subject);
         dueDate = findViewById(R.id.due_date);
         dueTime = findViewById(R.id.due_time);
-        importance = findViewById(R.id.importance);
         kind = findViewById(R.id.kind);
         if (Task.KIND_VIDEO.equals(getIntent().getStringExtra(EXTRA_KIND))) {
             kind.check(R.id.kind_video);
             toolbar.setTitle(R.string.edit_title_new_lecture);
         }
-        estimate = findViewById(R.id.estimate);
-        desc = findViewById(R.id.desc);
 
         // 기본 마감 시각 23:59
         due.set(Calendar.HOUR_OF_DAY, 23);
@@ -197,26 +194,15 @@ public class TaskEditActivity extends AppCompatActivity {
             pickDate();
             return;
         }
-        int est = 0;
-        try {
-            String s = estimate.getText().toString().trim();
-            if (!s.isEmpty()) est = Integer.parseInt(s);
-        } catch (NumberFormatException ignored) { }
-
         Task task = new Task();
         task.title = t;
         task.kind = kind.getCheckedRadioButtonId() == R.id.kind_video ? Task.KIND_VIDEO : Task.KIND_TASK;
         task.subject = selectedSubject();
         task.dueAt = due.getTimeInMillis();
-        int checked = importance.getCheckedRadioButtonId();
-        task.importance = checked == R.id.imp_high ? Task.IMPORTANCE_HIGH
-                : checked == R.id.imp_low ? Task.IMPORTANCE_LOW : Task.IMPORTANCE_NORMAL;
-        task.estimatedMinutes = est;
-        task.description = desc.getText().toString().trim();
 
         AppDb db = AppDb.get(this);
         db.insertTask(task);
-        ReminderScheduler.reschedule(this);
+        Reminders.reschedule(this);
 
         Toast.makeText(this, task.isVideo() ? "강의가 등록되었습니다" : "과제가 등록되었습니다",
                 Toast.LENGTH_SHORT).show();

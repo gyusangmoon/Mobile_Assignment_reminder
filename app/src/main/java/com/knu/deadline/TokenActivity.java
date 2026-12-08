@@ -43,7 +43,7 @@ public class TokenActivity extends AppCompatActivity {
 
         disconnect.setOnClickListener(v -> {
             Store.setToken(this, null);
-            ReminderScheduler.updatePeriodicSync(this);
+            Reminders.updatePeriodicSync(this);
             Toast.makeText(this, "연동을 해제했습니다. 가져온 과제는 목록에 남아 있습니다.",
                     Toast.LENGTH_LONG).show();
             showStatus();
@@ -77,7 +77,7 @@ public class TokenActivity extends AppCompatActivity {
                     if (isFinishing()) return;
                     save.setEnabled(true);
                     progress.setVisibility(View.GONE);
-                    ReminderScheduler.updatePeriodicSync(app);
+                    Reminders.updatePeriodicSync(app);
                     if (err != null) {
                         Toast.makeText(this, err, Toast.LENGTH_LONG).show();
                         showStatus();
