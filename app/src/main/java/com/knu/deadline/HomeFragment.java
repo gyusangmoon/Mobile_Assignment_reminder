@@ -87,7 +87,7 @@ public class HomeFragment extends TabFragment {
         for (Task t : tasks) {
             View row = inf.inflate(R.layout.item_home_task, parent, false);
             TextView title = row.findViewById(R.id.title);
-            String name = (t.isVideo() ? "🎬 " : "") + t.title;
+            String name = t.title;
             title.setText(t.subject.isEmpty() ? name : name + "  ·  " + t.subject);
             TaskUi.bindDday(row.findViewById(R.id.dday), t);
             row.setOnClickListener(v ->

@@ -47,7 +47,7 @@ public class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.Holder> {
     @Override
     public void onBindViewHolder(@NonNull Holder h, int position) {
         Task t = items.get(position);
-        h.title.setText(t.isVideo() ? "🎬 " + t.title : t.title);
+        h.title.setText(t.title);
         int flags = h.title.getPaintFlags();
         h.title.setPaintFlags(t.completed ? flags | Paint.STRIKE_THRU_TEXT_FLAG
                 : flags & ~Paint.STRIKE_THRU_TEXT_FLAG);
