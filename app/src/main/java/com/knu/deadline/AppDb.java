@@ -12,7 +12,7 @@ import java.util.List;
 /** 과제를 기기 내부 SQLite에 저장한다. */
 public class AppDb extends SQLiteOpenHelper {
     private static final String NAME = "assignments.db";
-    private static final int VERSION = 2;
+    private static final int VERSION = 3;
 
     private static AppDb instance;
 
@@ -48,6 +48,10 @@ public class AppDb extends SQLiteOpenHelper {
         if (oldVersion < 2) { // 과제/영상강의 구분 추가
             db.execSQL("ALTER TABLE tasks ADD COLUMN kind TEXT NOT NULL DEFAULT 'task'");
             db.execSQL("UPDATE tasks SET kind = 'video' WHERE external_id LIKE 'video\\_%' ESCAPE '\\'");
+        }
+        if (oldVersion < 3) { // 영상강의 부제목 '🎬 영상강의 (LMS에서 가져옴)…' 지우기
+            db.execSQL("UPDATE tasks SET description = '' WHERE kind = 'video' "
+                    + "AND description LIKE '%영상강의 (LMS에서 가져옴)%'");
         }
     }
 

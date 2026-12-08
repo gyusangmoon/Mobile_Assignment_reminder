@@ -87,7 +87,7 @@ public class SyncWorker extends Worker {
                     boolean becameVideo = DeadlineItem.TYPE_VIDEO.equals(item.type) && !t.isVideo();
                     if (becameVideo) {
                         t.kind = Task.KIND_VIDEO;
-                        if (t.description.endsWith("(LMS에서 가져옴)")) t.description = describe(item);
+                        if (t.description.contains("(LMS에서 가져옴)")) t.description = describe(item);
                     }
                     // 임시 마감일은 처음 한 번만 넣고, 이후에는 사용자가 고친 값을 유지
                     if (!item.estimatedDue) t.dueAt = item.dueAt;
@@ -133,11 +133,6 @@ public class SyncWorker extends Worker {
         if (!DeadlineItem.TYPE_VIDEO.equals(item.type)) {
             return item.typeLabel() + " (LMS에서 가져옴)";
         }
-        String d = "🎬 영상강의 (LMS에서 가져옴)";
-        if (item.estimatedDue) {
-            d += "\n※ LMS에 시청 마감일이 없어 공개일로부터 7일 뒤로 임시 설정했어요. "
-                    + "실제 출석 인정 기간에 맞게 [수정]에서 바꿔 주세요.";
-        }
-        return d;
+        return ""; // 영상강의는 부제목 없이 제목만
     }
 }
