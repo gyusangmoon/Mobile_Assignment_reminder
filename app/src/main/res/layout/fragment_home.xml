@@ -147,16 +147,55 @@
                 android:layout_weight="1"
                 android:layout_marginTop="6dp">
 
-                <!-- fontFamily=monospace: 글자 폭이 같아서 시간이 세로로 줄 맞춰 보임 -->
-                <!-- \n 은 줄바꿈, 가로줄(대시) 시간은 그 정류장에 안 선다는 뜻 -->
-                <TextView
+                <!-- ScrollView 안에는 자식이 하나만 들어가야 해서 세로 LinearLayout으로 묶음 -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:fontFamily="monospace"
-                    android:lineSpacingExtra="2dp"
-                    android:textColor="@color/text_main"
-                    android:textSize="13sp"
-                    android:text="■ 천안캠퍼스 ↔ 시내 순환 (등교시)\n캠퍼스 → 터미널 → 두정역 → 캠퍼스\n08:00  08:10  08:15  08:20\n08:30  08:40  08:45  08:50\n09:00  09:10  09:15  09:20\n09:30  09:40  09:45  09:50\n\n■ 천안캠퍼스 ↔ 시내 순환 (하교시)\n캠퍼스 → 두정역 → 터미널 → 캠퍼스\n15:30  15:35  15:40  16:00\n16:10  16:15  16:20  16:40\n16:30  16:35  16:40  17:00\n17:10  17:15  17:20  17:45\n18:00  18:05  18:10  18:35\n\n■ 공주 → 천안\n공주캠 → 천안여고 → 터미널 → 두정역 → 천안캠\n08:00  --:--  --:--  08:45  08:50\n09:00  --:--  09:40  09:45  09:50\n17:00  --:--  17:40  17:45  17:50\n18:10  18:40  18:50  18:55  19:00\n\n■ 천안 → 공주\n천안캠 → 두정동 → 천안여고 → 공주캠\n07:40  07:45  08:05  08:40\n09:00  09:05  --:--  09:50\n17:00  --:--  --:--  17:50\n18:10  --:--  --:--  19:00" />
+                    android:orientation="vertical">
+
+                    <!-- fontFamily=monospace: 글자 폭이 같아서 시간이 세로로 줄 맞춰 보임 -->
+                    <!-- \n 은 줄바꿈, 가로줄(대시) 시간은 그 정류장에 안 선다는 뜻 -->
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="monospace"
+                        android:lineSpacingExtra="2dp"
+                        android:textColor="@color/text_main"
+                        android:textSize="13sp"
+                        android:text="■ 천안캠퍼스 ↔ 시내 순환 (등교시)\n캠퍼스 → 터미널 → 두정역 → 캠퍼스\n08:00  08:10  08:15  08:20\n08:30  08:40  08:45  08:50\n09:00  09:10  09:15  09:20\n09:30  09:40  09:45  09:50\n\n■ 천안캠퍼스 ↔ 시내 순환 (하교시)\n캠퍼스 → 두정역 → 터미널 → 캠퍼스\n15:30  15:35  15:40  16:00\n16:10  16:15  16:20  16:40\n16:30  16:35  16:40  17:00\n17:10  17:15  17:20  17:45\n18:00  18:05  18:10  18:35\n\n■ 공주 → 천안\n공주캠 → 천안여고 → 터미널 → 두정역 → 천안캠\n08:00  --:--  --:--  08:45  08:50\n09:00  --:--  09:40  09:45  09:50\n17:00  --:--  17:40  17:45  17:50\n18:10  18:40  18:50  18:55  19:00\n\n■ 천안 → 공주\n천안캠 → 두정동 → 천안여고 → 공주캠\n07:40  07:45  08:05  08:40\n09:00  09:05  --:--  09:50\n17:00  --:--  --:--  17:50\n18:10  --:--  --:--  19:00" />
+
+                    <!-- 승강장 위치 사진 (res/drawable 안의 jpg 파일) -->
+                    <TextView
+                        style="@style/SectionTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:text="공단육교 승강장 (e편한세상3차 두정역입구)" />
+
+                    <!-- adjustViewBounds=true: 가로를 꽉 채우고 세로는 사진 비율대로 -->
+                    <ImageView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:adjustViewBounds="true"
+                        android:contentDescription="공단육교 승강장 위치"
+                        android:src="@drawable/stop_gongdan" />
+
+                    <TextView
+                        style="@style/SectionTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:text="두정역푸르지오 승강장 (동문)" />
+
+                    <ImageView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:adjustViewBounds="true"
+                        android:contentDescription="두정역푸르지오 승강장 위치"
+                        android:src="@drawable/stop_dujeong" />
+                </LinearLayout>
             </ScrollView>
         </LinearLayout>
 </LinearLayout>
