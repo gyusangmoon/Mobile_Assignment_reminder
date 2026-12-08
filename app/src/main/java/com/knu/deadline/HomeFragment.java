@@ -22,29 +22,24 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** ① 홈 화면: 오늘의 일정, 안 본 영상강의 수, 마감 임박 과제. */
+/** ① 홈 화면: 안 본 영상강의 수, 마감 임박 과제. */
 public class HomeFragment extends TabFragment {
-    private static final int TODAY_MAX = 3;
-
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newSingleThreadExecutor();
 
-    private LinearLayout todayList, urgentList;
-    private TextView todayEmpty, urgentEmpty, unwatchedCount, unwatchedSub;
+    private LinearLayout urgentList;
+    private TextView urgentEmpty, unwatchedCount, unwatchedSub;
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
         View v = inflater.inflate(R.layout.fragment_home, container, false);
-        todayList = v.findViewById(R.id.today_list);
         urgentList = v.findViewById(R.id.urgent_list);
-        todayEmpty = v.findViewById(R.id.today_empty);
         urgentEmpty = v.findViewById(R.id.urgent_empty);
         unwatchedCount = v.findViewById(R.id.unwatched_count);
         unwatchedSub = v.findViewById(R.id.unwatched_sub);
 
-        v.findViewById(R.id.more).setOnClickListener(x -> main().selectTab(MainActivity.TAB_TASKS));
         v.findViewById(R.id.unwatched_card).setOnClickListener(x -> main().selectTab(MainActivity.TAB_LECTURES));
         v.findViewById(R.id.settings).setOnClickListener(this::showSettingsMenu);
         return v;
@@ -58,11 +53,6 @@ public class HomeFragment extends TabFragment {
         for (Task t : AppDb.get(requireContext()).getTasks()) {
             if (!t.completed && t.dueAt > now && Courses.isVisible(requireContext(), t)) upcoming.add(t);
         }
-        Collections.sort(upcoming, Task.BY_PRIORITY);
-
-        // 📅 오늘의 일정: 우선순위 상위 3개
-        fillList(todayList, upcoming.subList(0, Math.min(TODAY_MAX, upcoming.size())));
-        todayEmpty.setVisibility(upcoming.isEmpty() ? View.VISIBLE : View.GONE);
 
         // ⏰ 마감 임박: 마감까지 2일 이하
         List<Task> urgent = new ArrayList<>();
