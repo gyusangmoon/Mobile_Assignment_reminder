@@ -25,12 +25,21 @@ public class CanvasClient {
     public static final String BASE = "https://knulms.kongju.ac.kr";
     private static final Pattern NEXT_LINK = Pattern.compile("<([^>]+)>;\\s*rel=\"next\"");
 
+    /** 앱 안 LMS 로그인(주차학습 토큰)이 만료되었을 때. */
+    public static class LearningxExpiredException extends IOException {
+        public LearningxExpiredException() { super("LMS 로그인이 만료되었습니다"); }
+    }
+
     /** 토큰이 거부되었을 때(만료/폐기). */
     public static class AuthException extends IOException {
         public AuthException() { super("토큰이 유효하지 않습니다"); }
     }
 
     private final String token;
+
+    /** 마지막 fetchVideoLectures 에서 주차학습으로 읽은 과목과, 그 과목의 모든 영상 id (기간 지난 것 포함). */
+    public final java.util.Set<Long> learningxCourses = new java.util.HashSet<>();
+    public final java.util.Set<String> learningxVideoIds = new java.util.HashSet<>();
 
     public CanvasClient(String token) {
         this.token = token.trim();
@@ -121,6 +130,15 @@ public class CanvasClient {
      * 공개일(없으면 지금)로부터 7일 뒤로 임시 지정한다(estimatedDue = true).
      */
     public List<DeadlineItem> fetchVideoLectures(List<Course> courses) throws IOException {
+        return fetchVideoLectures(courses, null);
+    }
+
+    /**
+     * @param learningxToken 앱 안 LMS 로그인으로 받은 주차학습 토큰. 있으면 과목마다 '주차학습'의
+     *                       학습 진행 상태(완료 여부)를 그대로 읽고, 없거나 실패하면 모듈을 훑는 방식으로 대신한다.
+     */
+    public List<DeadlineItem> fetchVideoLectures(List<Course> courses, String learningxToken)
+            throws IOException {
         List<DeadlineItem> result = new ArrayList<>();
         long now = System.currentTimeMillis();
         long oldest = now - Format.DAY; // 어제 이전에 끝난 건 제외
@@ -128,6 +146,21 @@ public class CanvasClient {
         for (Course course : courses) {
             long courseId = course.id;
             String courseName = course.name;
+            if (learningxToken != null) {
+                try {
+                    List<DeadlineItem> lx = fetchLearningxVideos(courseId, courseName, learningxToken, now);
+                    learningxCourses.add(courseId);
+                    for (DeadlineItem v : lx) {
+                        learningxVideoIds.add(v.id);
+                        if (v.dueAt >= oldest) result.add(v);
+                    }
+                    continue; // 주차학습에서 읽었으면 이 과목은 끝
+                } catch (LearningxExpiredException e) {
+                    throw e;
+                } catch (IOException | org.json.JSONException e) {
+                    // 주차학습이 없는 과목 등: 아래의 모듈 방식으로
+                }
+            }
             Map<Long, JSONObject> subs = null; // 과목별 내 제출 상태 (필요할 때만 한 번 요청)
             boolean subsTried = false;
             try {
@@ -167,6 +200,57 @@ public class CanvasClient {
             }
         }
         return result;
+    }
+
+    /**
+     * 과목의 '주차학습'(LearningX) 목록에서 영상만 골라, LMS에 표시되는 학습 진행 상태로 완료 여부를 정한다.
+     * 응답 예: module_items[].content_data.item_content_data.content_type = "mp4",
+     *         completed = true, attendance_status = "attendance", content_data.due_at = 출석 인정 마감
+     */
+    private List<DeadlineItem> fetchLearningxVideos(long courseId, String courseName, String lxToken,
+                                                    long now) throws IOException, org.json.JSONException {
+        Response r = get(BASE + "/learningx/api/v1/courses/" + courseId + "/modules?include_detail=true",
+                "Bearer " + lxToken, true);
+        JSONArray modules = new JSONArray(r.body);
+        List<DeadlineItem> list = new ArrayList<>();
+        for (int m = 0; m < modules.length(); m++) {
+            JSONObject module = modules.getJSONObject(m);
+            JSONArray items = module.optJSONArray("module_items");
+            if (items == null) continue;
+            for (int i = 0; i < items.length(); i++) {
+                JSONObject it = items.getJSONObject(i);
+                JSONObject cd = it.optJSONObject("content_data");
+                if (cd == null || !cd.optBoolean("published", true)) continue;
+                JSONObject content = cd.optJSONObject("item_content_data");
+                String ctype = content == null ? "" : content.optString("content_type", "");
+                boolean video = "mp4".equals(ctype) || "movie".equals(ctype) || "video".equals(ctype)
+                        || "youtube".equals(ctype) || (content != null && content.optBoolean("progress_support"));
+                if (!video) continue; // pdf·파일 등 제외
+
+                Long due = parseDate(cd.optString("due_at", null));
+                Long unlock = parseDate(cd.optString("unlock_at", null));
+                boolean estimated = due == null;
+                if (estimated) {
+                    due = parseDate(cd.optString("lock_at", null));
+                    estimated = due == null;
+                }
+                if (estimated) {
+                    long base = unlock != null ? unlock : now;
+                    due = Format.startOfDay(base + Format.DAY * DEFAULT_WATCH_DAYS) + Format.DAY - 60_000L;
+                }
+                // 학습 진행 상태: completed=true 또는 출석·지각 처리되면 본 강의
+                String att = it.optString("attendance_status", "");
+                boolean done = it.optBoolean("completed")
+                        || "attendance".equals(att) || "late".equals(att);
+
+                String title = it.optString("title", cd.optString("title", "(제목 없음)"));
+                String url = BASE + "/courses/" + courseId + "/modules/items/" + it.optLong("module_item_id");
+                // Canvas 모듈 항목 번호와 같으므로, 예전 방식으로 들어온 영상과 같은 항목으로 합쳐짐
+                String id = DeadlineItem.TYPE_VIDEO + "_" + courseId + "_" + it.optLong("module_item_id");
+                list.add(new DeadlineItem(id, DeadlineItem.TYPE_VIDEO, title, courseName, due, url, done, estimated));
+            }
+        }
+        return list;
     }
 
     /** 모듈 안의 '과제' 항목 중 제목이 영상처럼 보이는 것 (LearningX 출석 연동 영상 등). */
@@ -338,17 +422,22 @@ public class CanvasClient {
     }
 
     private Response get(String url) throws IOException {
+        return get(url, "Bearer " + token, false);
+    }
+
+    private Response get(String url, String authorization, boolean learningx) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(15000);
         c.setReadTimeout(20000);
-        c.setRequestProperty("Authorization", "Bearer " + token);
+        c.setRequestProperty("Authorization", authorization);
         c.setRequestProperty("Accept", "application/json");
         try {
             int code = c.getResponseCode();
-            if (code == 401) throw new AuthException();
+            if (code == 401) throw learningx ? new LearningxExpiredException() : new AuthException();
             if (code / 100 != 2) throw new IOException("서버 오류 (HTTP " + code + ")");
             Response r = new Response();
             r.body = readAll(c.getInputStream());
+            if (r.body.startsWith("while(1);")) r.body = r.body.substring(9);
             String link = c.getHeaderField("Link");
             if (link != null) {
                 Matcher m = NEXT_LINK.matcher(link);

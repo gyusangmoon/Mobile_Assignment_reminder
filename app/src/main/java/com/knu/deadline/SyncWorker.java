@@ -48,7 +48,12 @@ public class SyncWorker extends Worker {
                 List<String> names = new ArrayList<>();
                 for (CanvasClient.Course c : courses) names.add(c.name);
                 Courses.saveKnown(ctx, names);
-                items.addAll(client.fetchVideoLectures(courses));
+                try {
+                    items.addAll(client.fetchVideoLectures(courses, Store.getLearningxToken(ctx)));
+                } catch (CanvasClient.LearningxExpiredException e) {
+                    Store.setLearningxExpired(ctx); // 다시 로그인할 때까지는 예전 방식으로
+                    items.addAll(client.fetchVideoLectures(courses, null));
+                }
             } catch (CanvasClient.AuthException e) {
                 throw e;
             } catch (IOException e) {
@@ -106,6 +111,21 @@ public class SyncWorker extends Worker {
                     Notifications.showNewVideos(ctx, newVideos);
                 }
                 Store.setVideoBaselineDone(ctx);
+            }
+
+            // 주차학습으로 읽은 과목은, 예전 방식으로 잘못 들어온 영상 아닌 항목(PDF·파일 등)을 정리
+            if (!client.learningxCourses.isEmpty()) {
+                for (Task old : db.getTasks()) {
+                    if (old.externalId == null || !old.externalId.startsWith(DeadlineItem.TYPE_VIDEO + "_")) continue;
+                    String[] p = old.externalId.split("_");
+                    if (p.length < 3) continue;
+                    long courseId;
+                    try { courseId = Long.parseLong(p[1]); } catch (NumberFormatException e) { continue; }
+                    if (client.learningxCourses.contains(courseId)
+                            && !client.learningxVideoIds.contains(old.externalId)) {
+                        db.deleteTask(old.id);
+                    }
+                }
             }
 
             Store.setSynced(ctx);

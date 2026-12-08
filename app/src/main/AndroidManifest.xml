@@ -31,6 +31,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".LmsLoginActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".TokenActivity"
             android:exported="false" />
 
