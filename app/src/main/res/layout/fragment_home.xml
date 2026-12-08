@@ -1,15 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- ① 홈 화면: 안 본 영상강의, 마감 임박 과제 -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 인사말 아래 남은 높이를 두 카드가 반씩 나눠 가짐 (layout_height=0dp + layout_weight=1) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="20dp">
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="20dp">
 
         <!-- 인사말 + 설정 -->
         <LinearLayout
@@ -54,7 +51,8 @@
             android:id="@+id/unwatched_card"
             style="@style/Card"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="0dp"
+            android:layout_weight="1"
             android:layout_marginTop="20dp"
             android:foreground="?attr/selectableItemBackground">
 
@@ -83,7 +81,8 @@
         <LinearLayout
             style="@style/Card"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="0dp"
+            android:layout_weight="1"
             android:layout_marginTop="14dp">
 
             <TextView
@@ -91,13 +90,6 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/home_urgent" />
-
-            <LinearLayout
-                android:id="@+id/urgent_list"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:orientation="vertical" />
 
             <TextView
                 android:id="@+id/urgent_empty"
@@ -107,6 +99,20 @@
                 android:layout_marginTop="8dp"
                 android:text="@string/home_urgent_empty"
                 android:visibility="gone" />
+
+            <!-- 항목이 많으면 카드 안에서만 스크롤 -->
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:layout_marginTop="6dp">
+
+                <LinearLayout
+                    android:id="@+id/urgent_list"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </ScrollView>
+
         </LinearLayout>
-    </LinearLayout>
-</ScrollView>
+</LinearLayout>
