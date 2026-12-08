@@ -32,12 +32,12 @@ public final class Notifications {
         nm.createNotificationChannel(lms);
     }
 
-    /** 새 영상강의 알림. 1개면 그 항목 수정 화면, 여러 개면 강의 탭으로 연결. */
+    /** 새 영상강의 알림. 누르면 강의 탭으로 연결. */
     public static void showNewVideos(Context ctx, java.util.List<Task> videos) {
         showNew(ctx, videos, true);
     }
 
-    /** 새 과제 알림. 1개면 그 항목 수정 화면, 여러 개면 과제 탭으로 연결. */
+    /** 새 과제 알림. 누르면 과제 탭으로 연결. */
     public static void showNewTasks(Context ctx, java.util.List<Task> tasks) {
         showNew(ctx, tasks, false);
     }
@@ -47,11 +47,9 @@ public final class Notifications {
         createChannels(ctx);
 
         Task first = items.get(0);
-        Intent open = items.size() == 1
-                ? new Intent(ctx, TaskEditActivity.class).putExtra(TaskEditActivity.EXTRA_TASK_ID, first.id)
-                : new Intent(ctx, MainActivity.class)
-                        .putExtra(MainActivity.EXTRA_TAB, video ? MainActivity.TAB_LECTURES : MainActivity.TAB_TASKS)
-                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        Intent open = new Intent(ctx, MainActivity.class)
+                .putExtra(MainActivity.EXTRA_TAB, video ? MainActivity.TAB_LECTURES : MainActivity.TAB_TASKS)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         int id = video ? 3 : 4; // 영상·과제 알림은 따로 쌓이게
         PendingIntent pi = PendingIntent.getActivity(ctx, id, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -83,13 +81,14 @@ public final class Notifications {
                 Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
     }
 
-    /** 마감 N시간 전 알림. 누르면 그 과제 화면이 열린다. */
+    /** 마감 N시간 전 알림. 누르면 과제 탭(영상이면 강의 탭)이 열린다. */
     public static void showDeadline(Context ctx, Task task, String whenLabel) {
         if (!allowed(ctx)) return;
         createChannels(ctx);
 
-        Intent open = new Intent(ctx, TaskEditActivity.class)
-                .putExtra(TaskEditActivity.EXTRA_TASK_ID, task.id);
+        Intent open = new Intent(ctx, MainActivity.class)
+                .putExtra(MainActivity.EXTRA_TAB, task.isVideo() ? MainActivity.TAB_LECTURES : MainActivity.TAB_TASKS)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pi = PendingIntent.getActivity(ctx, (int) task.id, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 

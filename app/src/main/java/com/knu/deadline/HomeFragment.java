@@ -90,8 +90,8 @@ public class HomeFragment extends TabFragment {
             String name = (t.isVideo() ? "🎬 " : "") + t.title;
             title.setText(t.subject.isEmpty() ? name : name + "  ·  " + t.subject);
             TaskUi.bindDday(row.findViewById(R.id.dday), t);
-            row.setOnClickListener(v -> startActivity(new Intent(requireContext(), TaskEditActivity.class)
-                    .putExtra(TaskEditActivity.EXTRA_TASK_ID, t.id)));
+            row.setOnClickListener(v ->
+                    main().selectTab(t.isVideo() ? MainActivity.TAB_LECTURES : MainActivity.TAB_TASKS));
             parent.addView(row);
         }
     }

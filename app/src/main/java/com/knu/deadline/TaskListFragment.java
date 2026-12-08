@@ -148,10 +148,20 @@ public class TaskListFragment extends TabFragment implements TaskAdapter.Listene
         }
     }
 
+    /** 길게 누르면 삭제 확인 */
     @Override
-    public void onClick(Task task) {
-        startActivity(new Intent(requireContext(), TaskEditActivity.class)
-                .putExtra(TaskEditActivity.EXTRA_TASK_ID, task.id));
+    public void onLongClick(Task task) {
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                .setTitle("삭제")
+                .setMessage("'" + task.title + "'을(를) 삭제할까요?"
+                        + (task.externalId != null ? "\n(LMS에서 가져온 항목은 다음 동기화 때 다시 들어올 수 있어요)" : ""))
+                .setPositiveButton(R.string.menu_delete, (d, w) -> {
+                    AppDb.get(requireContext()).deleteTask(task.id);
+                    ReminderScheduler.reschedule(requireContext());
+                    refresh();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
     }
 
     @Override

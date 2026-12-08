@@ -31,7 +31,6 @@
 
     <!-- 과제 등록 -->
     <string name="edit_title_new">과제 등록</string>
-    <string name="edit_title_edit">수정하기</string>
     <string name="edit_title_new_lecture">강의 등록</string>
     <string name="label_kind">종류</string>
     <string name="kind_task">과제</string>

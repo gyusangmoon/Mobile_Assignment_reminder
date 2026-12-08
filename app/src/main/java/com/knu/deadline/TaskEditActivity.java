@@ -2,11 +2,8 @@ package com.knu.deadline;
 
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
-import android.content.Intent;
 import android.os.Bundle;
 import android.text.InputType;
-import android.view.Menu;
-import android.view.MenuItem;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
@@ -26,12 +23,8 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 
-/**
- * ③ 과제 등록 화면. EXTRA_TASK_ID 가 있으면 수정 화면이 되고,
- * 오른쪽 위 메뉴에서 삭제할 수 있다 (목록·알림에서 과제를 누르면 이 화면이 열림).
- */
+/** ③ 과제·강의 등록 화면 (새로 추가할 때만 사용). */
 public class TaskEditActivity extends AppCompatActivity {
-    public static final String EXTRA_TASK_ID = "task_id";
     /** 새로 등록할 때 기본 종류 (강의 탭에서 누르면 영상강의) */
     public static final String EXTRA_KIND = "kind";
 
@@ -46,7 +39,6 @@ public class TaskEditActivity extends AppCompatActivity {
 
     private final Calendar due = Calendar.getInstance();
     private boolean dueSet = false;
-    private Task editing; // 수정 중인 과제 (새 과제면 null)
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -76,27 +68,8 @@ public class TaskEditActivity extends AppCompatActivity {
         due.set(Calendar.SECOND, 0);
         due.set(Calendar.MILLISECOND, 0);
 
-        long id = getIntent().getLongExtra(EXTRA_TASK_ID, -1);
-        if (id >= 0) editing = AppDb.get(this).getTask(id);
-        if (id >= 0 && editing == null) {
-            Toast.makeText(this, "삭제된 과제입니다", Toast.LENGTH_SHORT).show();
-            finish();
-            return;
-        }
+        setupSubjects(null);
 
-        setupSubjects(editing != null ? editing.subject : null);
-
-        if (editing != null) {
-            toolbar.setTitle(R.string.edit_title_edit);
-            kind.check(editing.isVideo() ? R.id.kind_video : R.id.kind_task);
-            title.setText(editing.title);
-            due.setTimeInMillis(editing.dueAt);
-            dueSet = true;
-            importance.check(editing.importance == Task.IMPORTANCE_HIGH ? R.id.imp_high
-                    : editing.importance == Task.IMPORTANCE_LOW ? R.id.imp_low : R.id.imp_normal);
-            if (editing.estimatedMinutes > 0) estimate.setText(String.valueOf(editing.estimatedMinutes));
-            desc.setText(editing.description);
-        }
         if (savedInstanceState != null && savedInstanceState.getBoolean("due_set")) {
             due.setTimeInMillis(savedInstanceState.getLong("due"));
             dueSet = true;
@@ -117,37 +90,8 @@ public class TaskEditActivity extends AppCompatActivity {
 
     @Override
     public boolean onSupportNavigateUp() {
-        if (isTaskRoot()) startActivity(new Intent(this, MainActivity.class)); // 알림에서 바로 열었을 때
         finish();
         return true;
-    }
-
-    // ───────── 수정 화면 메뉴: 삭제 ─────────
-
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        if (editing == null) return false; // 새로 등록할 때는 메뉴 없음
-        getMenuInflater().inflate(R.menu.task_edit, menu);
-        return true;
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == R.id.action_delete) {
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle("삭제")
-                    .setMessage("'" + editing.title + "'을(를) 삭제할까요?")
-                    .setPositiveButton(R.string.menu_delete, (d, w) -> {
-                        AppDb.get(this).deleteTask(editing.id);
-                        ReminderScheduler.reschedule(this);
-                        Toast.makeText(this, "삭제되었습니다", Toast.LENGTH_SHORT).show();
-                        finish();
-                    })
-                    .setNegativeButton(R.string.cancel, null)
-                    .show();
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
     }
 
     // ───────── 과목 Spinner ─────────
@@ -259,7 +203,7 @@ public class TaskEditActivity extends AppCompatActivity {
             if (!s.isEmpty()) est = Integer.parseInt(s);
         } catch (NumberFormatException ignored) { }
 
-        Task task = editing != null ? editing : new Task();
+        Task task = new Task();
         task.title = t;
         task.kind = kind.getCheckedRadioButtonId() == R.id.kind_video ? Task.KIND_VIDEO : Task.KIND_TASK;
         task.subject = selectedSubject();
@@ -271,11 +215,10 @@ public class TaskEditActivity extends AppCompatActivity {
         task.description = desc.getText().toString().trim();
 
         AppDb db = AppDb.get(this);
-        if (editing != null) db.updateTask(task);
-        else db.insertTask(task);
+        db.insertTask(task);
         ReminderScheduler.reschedule(this);
 
-        Toast.makeText(this, editing != null ? "수정되었습니다" : "과제가 등록되었습니다",
+        Toast.makeText(this, task.isVideo() ? "강의가 등록되었습니다" : "과제가 등록되었습니다",
                 Toast.LENGTH_SHORT).show();
         setResult(RESULT_OK);
         finish();

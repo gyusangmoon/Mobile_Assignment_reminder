@@ -19,7 +19,8 @@ import java.util.List;
 public class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.Holder> {
 
     public interface Listener {
-        void onClick(Task task);
+        /** 한 줄을 길게 눌렀을 때 (삭제) */
+        void onLongClick(Task task);
         void onToggleDone(Task task, boolean done);
     }
 
@@ -79,7 +80,18 @@ public class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.Holder> {
         h.check.setOnCheckedChangeListener(null); // 재활용 시 이벤트 방지
         h.check.setChecked(t.completed);
         h.check.setOnCheckedChangeListener((b, checked) -> listener.onToggleDone(t, checked));
-        h.row.setOnClickListener(v -> listener.onClick(t));
+        // 줄을 누르면: LMS 항목은 LMS 페이지, 직접 등록한 항목은 체크 토글. 길게 누르면 삭제.
+        h.row.setOnClickListener(v -> {
+            if (t.url != null && !t.url.isEmpty()) {
+                v.getContext().startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(t.url)));
+            } else {
+                h.check.toggle();
+            }
+        });
+        h.row.setOnLongClickListener(v -> {
+            listener.onLongClick(t);
+            return true;
+        });
     }
 
     @Override
