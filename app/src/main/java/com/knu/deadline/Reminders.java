@@ -128,7 +128,7 @@ public final class Reminders {
         PendingIntent pi = PendingIntent.getActivity(ctx, id, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        String what = video ? "🎬 새 영상강의" : "📝 새 과제";
+        String what = video ? "새 영상강의" : "새 과제";
         String title = items.size() == 1 ? what + "가 올라왔어요" : what + " " + items.size() + "개";
         StringBuilder big = new StringBuilder();
         for (Task v : items) {
@@ -207,7 +207,7 @@ public final class Reminders {
                 return Result.success();
             }
             String when = hours >= 24 ? (hours / 24) + "일" : hours + "시간";
-            showDeadline(ctx, task, "⏰ 마감 " + when + " 전");
+            showDeadline(ctx, task, "마감 " + when + " 전");
             return Result.success();
         }
     }
