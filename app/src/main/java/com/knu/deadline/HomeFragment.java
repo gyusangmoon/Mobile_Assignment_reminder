@@ -54,9 +54,9 @@ public class HomeFragment extends TabFragment {
             if (!t.completed && t.dueAt > now && Courses.isVisible(requireContext(), t)) upcoming.add(t);
         }
 
-        // ⏰ 마감 임박: 마감까지 2일 이하
+        // ⏰ 마감 임박 과제: 마감까지 2일 이하인 '과제'만 (영상강의는 위 카드에서 따로 보여 줌)
         List<Task> urgent = new ArrayList<>();
-        for (Task t : upcoming) if (t.dDay() <= 2) urgent.add(t);
+        for (Task t : upcoming) if (!t.isVideo() && t.dDay() <= 2) urgent.add(t);
         Collections.sort(urgent, (a, b) -> Long.compare(a.dueAt, b.dueAt));
         fillList(urgentList, urgent);
         urgentEmpty.setVisibility(urgent.isEmpty() ? View.VISIBLE : View.GONE);
