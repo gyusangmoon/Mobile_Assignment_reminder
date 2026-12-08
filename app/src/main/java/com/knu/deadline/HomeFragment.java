@@ -22,12 +22,12 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** ① 홈 화면: 안 본 영상강의 수, 마감 임박 과제. */
+/** ① 홈 화면: 안 본 영상강의 목록, 마감 임박 과제. */
 public class HomeFragment extends TabFragment {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newSingleThreadExecutor();
 
-    private LinearLayout urgentList;
+    private LinearLayout urgentList, unwatchedList;
     private TextView urgentEmpty, unwatchedCount, unwatchedSub;
 
     @Nullable
@@ -36,6 +36,7 @@ public class HomeFragment extends TabFragment {
                              @Nullable Bundle savedInstanceState) {
         View v = inflater.inflate(R.layout.fragment_home, container, false);
         urgentList = v.findViewById(R.id.urgent_list);
+        unwatchedList = v.findViewById(R.id.unwatched_list);
         urgentEmpty = v.findViewById(R.id.urgent_empty);
         unwatchedCount = v.findViewById(R.id.unwatched_count);
         unwatchedSub = v.findViewById(R.id.unwatched_sub);
@@ -61,16 +62,23 @@ public class HomeFragment extends TabFragment {
         fillList(urgentList, urgent);
         urgentEmpty.setVisibility(urgent.isEmpty() ? View.VISIBLE : View.GONE);
 
-        // 🎬 안 본 영상강의 (숨긴 과목 제외, 마감 지난 것 포함)
-        int unwatched = 0, soon = 0;
+        // 🎬 안 본 영상강의: 목록으로 (숨긴 과목 제외, 마감 지난 것은 맨 아래)
+        List<Task> unwatched = new ArrayList<>();
+        int soon = 0;
         for (Task t : AppDb.get(requireContext()).getTasks()) {
             if (!t.isVideo() || t.completed || !Courses.isVisible(requireContext(), t)) continue;
-            unwatched++;
+            unwatched.add(t);
             if (t.dueAt > now && t.dDay() <= 2) soon++;
         }
-        unwatchedCount.setText(unwatched + "개");
-        unwatchedSub.setText(unwatched == 0 ? "모든 강의를 시청했어요 🎉"
-                : soon > 0 ? "그중 " + soon + "개는 2일 안에 마감돼요" : "강의 탭에서 확인하기 ›");
+        Collections.sort(unwatched, (a, b) -> {
+            boolean pa = a.dueAt <= now, pb = b.dueAt <= now;
+            if (pa != pb) return pa ? 1 : -1;
+            return Long.compare(a.dueAt, b.dueAt);
+        });
+        fillList(unwatchedList, unwatched);
+        unwatchedCount.setText(unwatched.size() + "개");
+        unwatchedSub.setText(unwatched.isEmpty() ? "모든 강의를 시청했어요 🎉"
+                : soon > 0 ? "그중 " + soon + "개는 2일 안에 마감돼요" : "마감이 빠른 순서예요");
     }
 
     private void fillList(LinearLayout parent, List<Task> tasks) {
