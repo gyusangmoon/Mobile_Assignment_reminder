@@ -1,6 +1,8 @@
 package com.knu.deadline;
 
+import android.content.Intent;
 import android.graphics.Paint;
+import android.net.Uri;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -65,6 +67,15 @@ public class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.Holder> {
 
         TaskUi.bindDday(h.dday, t);
 
+        // LMS에서 가져온 항목이면 'LMS' 버튼으로 바로 LMS 페이지 열기
+        if (t.url == null || t.url.isEmpty()) {
+            h.openLms.setVisibility(View.GONE);
+        } else {
+            h.openLms.setVisibility(View.VISIBLE);
+            h.openLms.setOnClickListener(v ->
+                    v.getContext().startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(t.url))));
+        }
+
         h.check.setOnCheckedChangeListener(null); // 재활용 시 이벤트 방지
         h.check.setChecked(t.completed);
         h.check.setOnCheckedChangeListener((b, checked) -> listener.onToggleDone(t, checked));
@@ -79,7 +90,7 @@ public class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.Holder> {
     static class Holder extends RecyclerView.ViewHolder {
         final View row;
         final CheckBox check;
-        final TextView title, desc, meta, dday;
+        final TextView title, desc, meta, dday, openLms;
 
         Holder(View v) {
             super(v);
@@ -89,6 +100,7 @@ public class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.Holder> {
             desc = v.findViewById(R.id.desc);
             meta = v.findViewById(R.id.meta);
             dday = v.findViewById(R.id.dday);
+            openLms = v.findViewById(R.id.open_lms);
         }
     }
 }

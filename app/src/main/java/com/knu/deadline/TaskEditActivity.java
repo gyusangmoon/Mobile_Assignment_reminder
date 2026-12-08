@@ -3,7 +3,6 @@ package com.knu.deadline;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.Menu;
@@ -29,7 +28,7 @@ import java.util.List;
 
 /**
  * ③ 과제 등록 화면. EXTRA_TASK_ID 가 있으면 수정 화면이 되고,
- * 오른쪽 위 메뉴에서 삭제와 LMS에서 열기를 할 수 있다 (목록·알림에서 과제를 누르면 이 화면이 열림).
+ * 오른쪽 위 메뉴에서 삭제할 수 있다 (목록·알림에서 과제를 누르면 이 화면이 열림).
  */
 public class TaskEditActivity extends AppCompatActivity {
     public static final String EXTRA_TASK_ID = "task_id";
@@ -123,22 +122,18 @@ public class TaskEditActivity extends AppCompatActivity {
         return true;
     }
 
-    // ───────── 수정 화면 메뉴: LMS에서 열기 / 삭제 ─────────
+    // ───────── 수정 화면 메뉴: 삭제 ─────────
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         if (editing == null) return false; // 새로 등록할 때는 메뉴 없음
         getMenuInflater().inflate(R.menu.task_edit, menu);
-        menu.findItem(R.id.action_open_lms).setVisible(!editing.url.isEmpty());
         return true;
     }
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == R.id.action_open_lms) {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(editing.url)));
-            return true;
-        } else if (item.getItemId() == R.id.action_delete) {
+        if (item.getItemId() == R.id.action_delete) {
             new MaterialAlertDialogBuilder(this)
                     .setTitle("삭제")
                     .setMessage("'" + editing.title + "'을(를) 삭제할까요?")
