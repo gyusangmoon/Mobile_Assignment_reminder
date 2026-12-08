@@ -80,13 +80,6 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/unwatched_sub"
-                style="@style/SubText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp" />
-
             <!-- 안 본 영상 목록: 마감 빠른 순, 많으면 카드 안에서만 스크롤 -->
             <ScrollView
                 android:layout_width="match_parent"
@@ -115,15 +108,6 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="**마감 임박 과제**" />
-
-            <TextView
-                android:id="@+id/urgent_empty"
-                style="@style/SubText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/home_urgent_empty"
-                android:visibility="gone" />
 
             <!-- 항목이 많으면 카드 안에서만 스크롤 -->
             <ScrollView

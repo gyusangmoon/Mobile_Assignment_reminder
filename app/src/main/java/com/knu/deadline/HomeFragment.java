@@ -22,13 +22,13 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** ① 홈 화면: 안 본 영상강의 목록, 마감 임박 과제. */
+/** ① 홈 화면: 안 본 영상강의 목록, 마감 전 과제 목록. */
 public class HomeFragment extends TabFragment {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newSingleThreadExecutor();
 
     private LinearLayout urgentList, unwatchedList;
-    private TextView urgentEmpty, unwatchedCount, unwatchedSub;
+    private TextView unwatchedCount;
 
     @Nullable
     @Override
@@ -37,9 +37,7 @@ public class HomeFragment extends TabFragment {
         View v = inflater.inflate(R.layout.fragment_home, container, false);
         urgentList = v.findViewById(R.id.urgent_list);
         unwatchedList = v.findViewById(R.id.unwatched_list);
-        urgentEmpty = v.findViewById(R.id.urgent_empty);
         unwatchedCount = v.findViewById(R.id.unwatched_count);
-        unwatchedSub = v.findViewById(R.id.unwatched_sub);
 
         v.findViewById(R.id.unwatched_card).setOnClickListener(x -> main().selectTab(MainActivity.TAB_LECTURES));
         v.findViewById(R.id.settings).setOnClickListener(this::showSettingsMenu);
@@ -55,20 +53,17 @@ public class HomeFragment extends TabFragment {
             if (!t.completed && t.dueAt > now && Courses.isVisible(requireContext(), t)) upcoming.add(t);
         }
 
-        // ⏰ 마감 임박 과제: 마감까지 2일 이하인 '과제'만 (영상강의는 위 카드에서 따로 보여 줌)
+        // ⏰ 마감 전인 '과제' 전부 (마감 빠른 순, 영상강의는 위 카드에서 따로 보여 줌)
         List<Task> urgent = new ArrayList<>();
-        for (Task t : upcoming) if (!t.isVideo() && t.dDay() <= 2) urgent.add(t);
+        for (Task t : upcoming) if (!t.isVideo()) urgent.add(t);
         Collections.sort(urgent, (a, b) -> Long.compare(a.dueAt, b.dueAt));
         fillList(urgentList, urgent);
-        urgentEmpty.setVisibility(urgent.isEmpty() ? View.VISIBLE : View.GONE);
 
         // 🎬 안 본 영상강의: 목록으로 (숨긴 과목 제외, 마감 지난 것은 맨 아래)
         List<Task> unwatched = new ArrayList<>();
-        int soon = 0;
         for (Task t : AppDb.get(requireContext()).getTasks()) {
             if (!t.isVideo() || t.completed || !Courses.isVisible(requireContext(), t)) continue;
             unwatched.add(t);
-            if (t.dueAt > now && t.dDay() <= 2) soon++;
         }
         Collections.sort(unwatched, (a, b) -> {
             boolean pa = a.dueAt <= now, pb = b.dueAt <= now;
@@ -77,8 +72,6 @@ public class HomeFragment extends TabFragment {
         });
         fillList(unwatchedList, unwatched);
         unwatchedCount.setText(unwatched.size() + "개");
-        unwatchedSub.setText(unwatched.isEmpty() ? "모든 강의를 시청했어요 🎉"
-                : soon > 0 ? "그중 " + soon + "개는 2일 안에 마감돼요" : "마감이 빠른 순서예요");
     }
 
     private void fillList(LinearLayout parent, List<Task> tasks) {
