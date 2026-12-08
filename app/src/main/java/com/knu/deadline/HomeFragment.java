@@ -1,10 +1,12 @@
 package com.knu.deadline;
 
+import android.app.Dialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.WebView;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.TextView;
@@ -33,7 +35,28 @@ public class HomeFragment extends MainActivity.TabFragment {
 
         v.findViewById(R.id.unwatched_card).setOnClickListener(x -> main().selectTab(MainActivity.TAB_LECTURES));
         v.findViewById(R.id.settings).setOnClickListener(this::showSettingsMenu);
+
+        // 승강장 사진을 누르면 전체 화면으로 크게 보기
+        v.findViewById(R.id.photo_gongdan).setOnClickListener(x -> showPhoto("stop_gongdan"));
+        v.findViewById(R.id.photo_dujeong).setOnClickListener(x -> showPhoto("stop_dujeong"));
         return v;
+    }
+
+    /**
+     * 사진을 전체 화면 창에 띄움. 두 손가락으로 확대·축소, 뒤로 가기로 닫기.
+     * WebView에는 확대·축소 기능이 이미 들어 있어서 res/drawable 사진을 불러오기만 하면 됨.
+     */
+    private void showPhoto(String name) {
+        WebView web = new WebView(requireContext());
+        web.getSettings().setBuiltInZoomControls(true);   // 두 손가락 확대·축소 켜기
+        web.getSettings().setDisplayZoomControls(false);  // 화면의 +/- 버튼은 숨김
+        web.getSettings().setUseWideViewPort(true);
+        web.getSettings().setLoadWithOverviewMode(true);  // 처음에는 사진 전체가 화면에 맞게
+        web.loadUrl("file:///android_res/drawable/" + name + ".jpg");
+
+        Dialog dialog = new Dialog(requireContext(), android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        dialog.setContentView(web);
+        dialog.show();
     }
 
     @Override
