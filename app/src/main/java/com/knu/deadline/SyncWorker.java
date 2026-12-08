@@ -58,6 +58,7 @@ public class SyncWorker extends Worker {
             AppDb db = AppDb.get(ctx);
             int added = 0;
             List<Task> newVideos = new ArrayList<>();
+            List<Task> newTasks = new ArrayList<>();
             java.util.Set<String> insertedNow = new java.util.HashSet<>();
             for (DeadlineItem item : items) {
                 Task t = db.findByExternalId(item.id);
@@ -76,7 +77,10 @@ public class SyncWorker extends Worker {
                     insertedNow.add(item.id);
                     added++;
                     // 알림을 끈 과목·분류(예: 비교과목)는 새 영상 알림에서 제외
-                    if (t.isVideo() && !t.completed && Courses.alarmsOn(ctx, t.subject)) newVideos.add(t);
+                    if (!t.completed && Courses.alarmsOn(ctx, t.subject)) {
+                        if (t.isVideo()) newVideos.add(t);
+                        else if (t.dueAt > System.currentTimeMillis()) newTasks.add(t);
+                    }
                 } else {
                     t.title = item.title;
                     // 출석 연동 영상은 플래너(과제)와 모듈(영상) 양쪽에서 오므로 영상 쪽 정보로 맞춤
@@ -99,6 +103,14 @@ public class SyncWorker extends Worker {
                     }
                 }
             }
+
+            // 처음 가져올 때는 이미 올라와 있던 과제를 '새 과제'로 알리지 않음.
+            // (출석 연동 영상처럼 같은 동기화 안에서 영상으로 바뀐 항목은 과제 알림에서 뺌)
+            newTasks.removeIf(Task::isVideo);
+            if (Store.taskBaselineDone(ctx) && !newTasks.isEmpty()) {
+                Notifications.showNewTasks(ctx, newTasks);
+            }
+            Store.setTaskBaselineDone(ctx);
 
             // 처음 영상 동기화 때는 이미 올라와 있던 영상을 '새 영상'으로 알리지 않음
             if (videosOk) {

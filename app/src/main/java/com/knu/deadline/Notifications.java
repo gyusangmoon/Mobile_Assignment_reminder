@@ -28,32 +28,44 @@ public final class Notifications {
 
         NotificationChannel lms = new NotificationChannel(CHANNEL_LMS,
                 ctx.getString(R.string.channel_lms), NotificationManager.IMPORTANCE_HIGH);
-        lms.setDescription("LMS에 새 영상강의가 올라오면 알려 줍니다");
+        lms.setDescription("LMS에 새 과제나 영상강의가 올라오면 알려 줍니다");
         nm.createNotificationChannel(lms);
     }
 
-    /** 새 영상강의 알림. 1개면 그 과제 수정 화면, 여러 개면 과제 목록으로 연결. */
+    /** 새 영상강의 알림. 1개면 그 항목 수정 화면, 여러 개면 강의 탭으로 연결. */
     public static void showNewVideos(Context ctx, java.util.List<Task> videos) {
-        if (!allowed(ctx) || videos.isEmpty()) return;
+        showNew(ctx, videos, true);
+    }
+
+    /** 새 과제 알림. 1개면 그 항목 수정 화면, 여러 개면 과제 탭으로 연결. */
+    public static void showNewTasks(Context ctx, java.util.List<Task> tasks) {
+        showNew(ctx, tasks, false);
+    }
+
+    private static void showNew(Context ctx, java.util.List<Task> items, boolean video) {
+        if (!allowed(ctx) || items.isEmpty()) return;
         createChannels(ctx);
 
-        Task first = videos.get(0);
-        Intent open = videos.size() == 1
+        Task first = items.get(0);
+        Intent open = items.size() == 1
                 ? new Intent(ctx, TaskEditActivity.class).putExtra(TaskEditActivity.EXTRA_TASK_ID, first.id)
-                : new Intent(ctx, MainActivity.class).putExtra(MainActivity.EXTRA_TAB, MainActivity.TAB_LECTURES)
+                : new Intent(ctx, MainActivity.class)
+                        .putExtra(MainActivity.EXTRA_TAB, video ? MainActivity.TAB_LECTURES : MainActivity.TAB_TASKS)
                         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent pi = PendingIntent.getActivity(ctx, 3, open,
+        int id = video ? 3 : 4; // 영상·과제 알림은 따로 쌓이게
+        PendingIntent pi = PendingIntent.getActivity(ctx, id, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        String title = videos.size() == 1 ? "🎬 새 영상강의가 올라왔어요" : "🎬 새 영상강의 " + videos.size() + "개";
+        String what = video ? "🎬 새 영상강의" : "📝 새 과제";
+        String title = items.size() == 1 ? what + "가 올라왔어요" : what + " " + items.size() + "개";
         StringBuilder big = new StringBuilder();
-        for (Task v : videos) {
+        for (Task v : items) {
             if (big.length() > 0) big.append('\n');
             big.append("• ").append(v.subject.isEmpty() ? "" : "[" + v.subject + "] ").append(v.title)
                     .append(" (~").append(Format.dateTime(v.dueAt)).append(")");
         }
         String text = (first.subject.isEmpty() ? "" : "[" + first.subject + "] ") + first.title
-                + (videos.size() > 1 ? " 외 " + (videos.size() - 1) + "개" : "");
+                + (items.size() > 1 ? " 외 " + (items.size() - 1) + "개" : "");
 
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL_LMS)
                 .setSmallIcon(R.drawable.ic_notification)
@@ -63,7 +75,7 @@ public final class Notifications {
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setContentIntent(pi)
                 .setAutoCancel(true);
-        NotificationManagerCompat.from(ctx).notify(3, b.build());
+        NotificationManagerCompat.from(ctx).notify(id, b.build());
     }
 
     private static boolean allowed(Context ctx) {

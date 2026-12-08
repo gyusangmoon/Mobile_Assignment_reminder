@@ -21,6 +21,7 @@ public final class Store {
     private static final String KEY_ERROR = "last_error";
     private static final String KEY_SUBJECTS = "subjects";
     private static final String KEY_VIDEO_BASELINE = "video_baseline_done";
+    private static final String KEY_TASK_BASELINE = "task_baseline_done";
 
     /** 처음 설치했을 때 과목 선택 목록에 보이는 기본 과목. */
     private static final List<String> DEFAULT_SUBJECTS = Arrays.asList(
@@ -78,6 +79,15 @@ public final class Store {
 
     public static void setVideoBaselineDone(Context ctx) {
         plain(ctx).edit().putBoolean(KEY_VIDEO_BASELINE, true).apply();
+    }
+
+    /** LMS 과제를 한 번이라도 가져왔는지 (그 뒤부터 '새 과제' 알림). */
+    public static boolean taskBaselineDone(Context ctx) {
+        return plain(ctx).getBoolean(KEY_TASK_BASELINE, false);
+    }
+
+    public static void setTaskBaselineDone(Context ctx) {
+        plain(ctx).edit().putBoolean(KEY_TASK_BASELINE, true).apply();
     }
 
     // ── 과목 목록 ──
