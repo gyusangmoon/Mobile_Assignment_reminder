@@ -22,7 +22,7 @@ public class TokenActivity extends AppCompatActivity {
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
 
-    private TextView status, lmsStatus;
+    private TextView status;
     private Button disconnect;
 
     @Override
@@ -39,15 +39,10 @@ public class TokenActivity extends AppCompatActivity {
         ProgressBar progress = findViewById(R.id.progress);
         status = findViewById(R.id.status);
         disconnect = findViewById(R.id.disconnect);
-        lmsStatus = findViewById(R.id.lms_status);
-        findViewById(R.id.lms_login).setOnClickListener(v ->
-                startActivity(new android.content.Intent(this, LmsLoginActivity.class)));
         showStatus();
 
         disconnect.setOnClickListener(v -> {
             Store.setToken(this, null);
-            Store.setLearningxToken(this, null);
-            android.webkit.CookieManager.getInstance().removeAllCookies(null); // 앱 안 LMS 로그인도 해제
             ReminderScheduler.updatePeriodicSync(this);
             Toast.makeText(this, "연동을 해제했습니다. 가져온 과제는 목록에 남아 있습니다.",
                     Toast.LENGTH_LONG).show();
@@ -109,19 +104,6 @@ public class TokenActivity extends AppCompatActivity {
         } else {
             status.setVisibility(View.GONE);
         }
-        if (Store.getLearningxToken(this) != null) {
-            lmsStatus.setText("● 영상 학습 진행 상태 연동됨");
-        } else if (Store.learningxExpired(this)) {
-            lmsStatus.setText("로그인이 만료되었어요. 다시 로그인해 주세요.");
-        } else {
-            lmsStatus.setText("아직 로그인하지 않았어요.");
-        }
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        showStatus(); // LMS 로그인 화면에서 돌아왔을 때
     }
 
     @Override

@@ -17,8 +17,6 @@ import java.util.TreeSet;
 /** 간단한 설정값 저장 (SharedPreferences). 과제·기록 자체는 AppDb(SQLite)에 저장. */
 public final class Store {
     private static final String KEY_TOKEN = "canvas_token";
-    private static final String KEY_LX_TOKEN = "learningx_token";
-    private static final String KEY_LX_EXPIRED = "learningx_expired";
     private static final String KEY_SYNCED = "last_sync";
     private static final String KEY_ERROR = "last_error";
     private static final String KEY_SUBJECTS = "subjects";
@@ -55,27 +53,6 @@ public final class Store {
     public static void setToken(Context ctx, String token) {
         if (token == null) secure(ctx).edit().remove(KEY_TOKEN).apply();
         else secure(ctx).edit().putString(KEY_TOKEN, token).apply();
-    }
-
-    /** 앱 안 LMS 로그인으로 받은 '주차학습(LearningX)' 접속 토큰. 영상 학습 진행 상태 확인용. */
-    public static String getLearningxToken(Context ctx) {
-        return secure(ctx).getString(KEY_LX_TOKEN, null);
-    }
-
-    public static void setLearningxToken(Context ctx, String token) {
-        if (token == null) secure(ctx).edit().remove(KEY_LX_TOKEN).apply();
-        else secure(ctx).edit().putString(KEY_LX_TOKEN, token).apply();
-        plain(ctx).edit().putBoolean(KEY_LX_EXPIRED, false).apply();
-    }
-
-    /** 로그인이 만료돼 다시 로그인해야 하는지. */
-    public static boolean learningxExpired(Context ctx) {
-        return plain(ctx).getBoolean(KEY_LX_EXPIRED, false);
-    }
-
-    public static void setLearningxExpired(Context ctx) {
-        secure(ctx).edit().remove(KEY_LX_TOKEN).apply();
-        plain(ctx).edit().putBoolean(KEY_LX_EXPIRED, true).apply();
     }
 
     public static long lastSync(Context ctx) {
