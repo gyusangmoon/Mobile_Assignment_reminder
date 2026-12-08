@@ -204,6 +204,10 @@ public class TaskEditActivity extends AppCompatActivity {
         db.insertTask(task);
         Reminders.reschedule(this);
 
+        // 등록하자마자 상태표시줄에 "과제 등록됨 · 마감 12월 10일 (목) 23:59" 알림
+        String what = task.isVideo() ? "강의" : "과제";
+        Reminders.showDeadline(this, task, "✅ " + what + " 등록됨 · 마감 " + Format.dateTime(task.dueAt));
+
         Toast.makeText(this, task.isVideo() ? "강의가 등록되었습니다" : "과제가 등록되었습니다",
                 Toast.LENGTH_SHORT).show();
         setResult(RESULT_OK);

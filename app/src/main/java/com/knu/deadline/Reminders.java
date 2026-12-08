@@ -155,8 +155,11 @@ public final class Reminders {
                 Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
     }
 
-    /** 마감 N시간 전 알림. 누르면 과제 탭(영상이면 강의 탭)이 열린다. */
-    public static void showDeadline(Context ctx, Task task, String whenLabel) {
+    /**
+     * 과제 하나에 대한 알림 (마감 N시간 전 알림, 직접 등록 알림이 같이 씀).
+     * title = 알림 제목. 누르면 과제 탭(영상이면 강의 탭)이 열린다.
+     */
+    public static void showDeadline(Context ctx, Task task, String title) {
         if (!allowed(ctx)) return;
         createChannels(ctx);
 
@@ -166,7 +169,6 @@ public final class Reminders {
         PendingIntent pi = PendingIntent.getActivity(ctx, (int) task.id, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        String title = "⏰ 마감 " + whenLabel + " 전";
         String text = task.title + (task.subject.isEmpty() ? "" : " · " + task.subject);
 
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL_DEADLINE)
@@ -204,7 +206,8 @@ public final class Reminders {
                     || !Store.alarmsOn(ctx, task.subject)) {
                 return Result.success();
             }
-            showDeadline(ctx, task, hours >= 24 ? (hours / 24) + "일" : hours + "시간");
+            String when = hours >= 24 ? (hours / 24) + "일" : hours + "시간";
+            showDeadline(ctx, task, "⏰ 마감 " + when + " 전");
             return Result.success();
         }
     }
