@@ -150,8 +150,8 @@ public class TaskListFragment extends TabFragment implements TaskAdapter.Listene
 
     @Override
     public void onClick(Task task) {
-        startActivity(new Intent(requireContext(), TaskDetailActivity.class)
-                .putExtra(TaskDetailActivity.EXTRA_TASK_ID, task.id));
+        startActivity(new Intent(requireContext(), TaskEditActivity.class)
+                .putExtra(TaskEditActivity.EXTRA_TASK_ID, task.id));
     }
 
     @Override

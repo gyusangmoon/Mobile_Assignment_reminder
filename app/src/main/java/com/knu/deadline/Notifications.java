@@ -32,14 +32,14 @@ public final class Notifications {
         nm.createNotificationChannel(lms);
     }
 
-    /** 새 영상강의 알림. 1개면 그 과제 상세, 여러 개면 과제 목록으로 연결. */
+    /** 새 영상강의 알림. 1개면 그 과제 수정 화면, 여러 개면 과제 목록으로 연결. */
     public static void showNewVideos(Context ctx, java.util.List<Task> videos) {
         if (!allowed(ctx) || videos.isEmpty()) return;
         createChannels(ctx);
 
         Task first = videos.get(0);
         Intent open = videos.size() == 1
-                ? new Intent(ctx, TaskDetailActivity.class).putExtra(TaskDetailActivity.EXTRA_TASK_ID, first.id)
+                ? new Intent(ctx, TaskEditActivity.class).putExtra(TaskEditActivity.EXTRA_TASK_ID, first.id)
                 : new Intent(ctx, MainActivity.class).putExtra(MainActivity.EXTRA_TAB, MainActivity.TAB_LECTURES)
                         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pi = PendingIntent.getActivity(ctx, 3, open,
@@ -71,13 +71,13 @@ public final class Notifications {
                 Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
     }
 
-    /** 마감 N시간 전 알림. 누르면 과제 상세 화면이 열린다. */
+    /** 마감 N시간 전 알림. 누르면 그 과제 화면이 열린다. */
     public static void showDeadline(Context ctx, Task task, String whenLabel) {
         if (!allowed(ctx)) return;
         createChannels(ctx);
 
-        Intent open = new Intent(ctx, TaskDetailActivity.class)
-                .putExtra(TaskDetailActivity.EXTRA_TASK_ID, task.id);
+        Intent open = new Intent(ctx, TaskEditActivity.class)
+                .putExtra(TaskEditActivity.EXTRA_TASK_ID, task.id);
         PendingIntent pi = PendingIntent.getActivity(ctx, (int) task.id, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 

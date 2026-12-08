@@ -27,10 +27,6 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name=".TaskDetailActivity"
-            android:exported="false" />
-
-        <activity
             android:name=".CourseSettingsActivity"
             android:exported="false" />
 

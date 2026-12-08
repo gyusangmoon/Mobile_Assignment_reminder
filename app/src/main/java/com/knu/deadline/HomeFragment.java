@@ -82,8 +82,8 @@ public class HomeFragment extends TabFragment {
             String name = (t.isVideo() ? "🎬 " : "") + t.title;
             title.setText(t.subject.isEmpty() ? name : name + "  ·  " + t.subject);
             TaskUi.bindDday(row.findViewById(R.id.dday), t);
-            row.setOnClickListener(v -> startActivity(new Intent(requireContext(), TaskDetailActivity.class)
-                    .putExtra(TaskDetailActivity.EXTRA_TASK_ID, t.id)));
+            row.setOnClickListener(v -> startActivity(new Intent(requireContext(), TaskEditActivity.class)
+                    .putExtra(TaskEditActivity.EXTRA_TASK_ID, t.id)));
             parent.addView(row);
         }
     }

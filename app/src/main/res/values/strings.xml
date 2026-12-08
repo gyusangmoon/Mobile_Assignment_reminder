@@ -7,8 +7,6 @@
     <string name="tab_lectures">강의</string>
 
     <!-- 홈 -->
-    <string name="home_hello">안녕하세요! 👋</string>
-    <string name="home_cheer">오늘도 화이팅이에요 :)</string>
     <string name="home_unwatched">🎬 안 본 영상강의</string>
     <string name="home_urgent">⏰ 마감 임박 과제</string>
     <string name="home_urgent_empty">2일 안에 마감되는 과제가 없어요.</string>
@@ -20,8 +18,6 @@
     <string name="filter_done">완료</string>
     <string name="filter_unwatched">안 본 강의</string>
     <string name="filter_watched">본 강의</string>
-    <string name="detail_mark_watched">시청 완료로 표시</string>
-    <string name="detail_mark_unwatched">안 본 강의로 되돌리기</string>
     <string name="sort_due">마감일순 ▾</string>
     <string name="sort_importance">중요도순 ▾</string>
     <string name="task_add">과제 추가</string>
@@ -57,12 +53,7 @@
     <string name="importance_normal">보통</string>
     <string name="importance_high">높음</string>
 
-    <!-- 과제 상세 -->
-    <string name="detail_title">과제 상세</string>
-    <string name="detail_mark_done">완료 처리</string>
-    <string name="detail_mark_undone">진행 중으로 되돌리기</string>
-    <string name="detail_open_lms">LMS에서 열기</string>
-    <string name="menu_edit">수정</string>
+    <string name="open_lms">LMS에서 열기</string>
     <string name="menu_delete">삭제</string>
 
 

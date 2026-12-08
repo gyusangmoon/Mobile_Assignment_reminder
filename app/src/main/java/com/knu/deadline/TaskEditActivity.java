@@ -2,8 +2,12 @@ package com.knu.deadline;
 
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
@@ -23,7 +27,10 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 
-/** ③ 과제 등록 화면 (EXTRA_TASK_ID 가 있으면 수정 화면). */
+/**
+ * ③ 과제 등록 화면. EXTRA_TASK_ID 가 있으면 수정 화면이 되고,
+ * 오른쪽 위 메뉴에서 삭제와 LMS에서 열기를 할 수 있다 (목록·알림에서 과제를 누르면 이 화면이 열림).
+ */
 public class TaskEditActivity extends AppCompatActivity {
     public static final String EXTRA_TASK_ID = "task_id";
     /** 새로 등록할 때 기본 종류 (강의 탭에서 누르면 영상강의) */
@@ -72,6 +79,11 @@ public class TaskEditActivity extends AppCompatActivity {
 
         long id = getIntent().getLongExtra(EXTRA_TASK_ID, -1);
         if (id >= 0) editing = AppDb.get(this).getTask(id);
+        if (id >= 0 && editing == null) {
+            Toast.makeText(this, "삭제된 과제입니다", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
 
         setupSubjects(editing != null ? editing.subject : null);
 
@@ -106,8 +118,41 @@ public class TaskEditActivity extends AppCompatActivity {
 
     @Override
     public boolean onSupportNavigateUp() {
+        if (isTaskRoot()) startActivity(new Intent(this, MainActivity.class)); // 알림에서 바로 열었을 때
         finish();
         return true;
+    }
+
+    // ───────── 수정 화면 메뉴: LMS에서 열기 / 삭제 ─────────
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        if (editing == null) return false; // 새로 등록할 때는 메뉴 없음
+        getMenuInflater().inflate(R.menu.task_edit, menu);
+        menu.findItem(R.id.action_open_lms).setVisible(!editing.url.isEmpty());
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == R.id.action_open_lms) {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(editing.url)));
+            return true;
+        } else if (item.getItemId() == R.id.action_delete) {
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle("삭제")
+                    .setMessage("'" + editing.title + "'을(를) 삭제할까요?")
+                    .setPositiveButton(R.string.menu_delete, (d, w) -> {
+                        AppDb.get(this).deleteTask(editing.id);
+                        ReminderScheduler.reschedule(this);
+                        Toast.makeText(this, "삭제되었습니다", Toast.LENGTH_SHORT).show();
+                        finish();
+                    })
+                    .setNegativeButton(R.string.cancel, null)
+                    .show();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
     }
 
     // ───────── 과목 Spinner ─────────
